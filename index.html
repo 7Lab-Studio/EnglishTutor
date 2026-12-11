@@ -1,0 +1,2430 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Scholar English AI — Aplikasi Belajar Bahasa Inggris dengan AI</title>
+<meta name="description" content="Aplikasi belajar Bahasa Inggris berbasis AI untuk persiapan TOEFL/IELTS & beasiswa S2: placement test, roadmap 90 hari, AI tutor, listening, reading, speaking, writing, vocabulary SRS, simulasi TOEFL — semua berjalan online.">
+<meta name="theme-color" content="#2563EB">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ================= TOKENS ================= */
+:root{
+  --bg:#F4F7FB; --surface:#FFFFFF; --surface-2:#EEF2F7; --surface-3:#E4EAF2;
+  --text:#0F172A; --muted:#64748B; --border:#DBE3EE;
+  --primary:#2563EB; --primary-2:#1D4ED8; --primary-soft:rgba(37,99,235,.10);
+  --secondary:#14B8A6; --secondary-soft:rgba(20,184,166,.13);
+  --accent:#F59E0B; --accent-soft:rgba(245,158,11,.15);
+  --danger:#EF4444; --danger-soft:rgba(239,68,68,.10);
+  --success:#16A34A; --success-soft:rgba(22,163,74,.12);
+  --violet:#8B5CF6; --violet-soft:rgba(139,92,246,.13);
+  --pink:#EC4899; --pink-soft:rgba(236,72,153,.12);
+  --shadow:0 4px 18px rgba(15,23,42,.06); --shadow-lg:0 14px 38px rgba(15,23,42,.14);
+  --r:16px; --r-sm:11px;
+}
+[data-theme="dark"]{
+  --bg:#0B1220; --surface:#121C30; --surface-2:#0E1626; --surface-3:#1B2740;
+  --text:#F1F5F9; --muted:#94A3B8; --border:#24334E;
+  --primary:#4C8DFF; --primary-2:#2563EB; --primary-soft:rgba(76,141,255,.15);
+  --secondary:#14B8A6; --secondary-soft:rgba(20,184,166,.16);
+  --accent:#F59E0B; --accent-soft:rgba(245,158,11,.17);
+  --danger:#F87171; --danger-soft:rgba(248,113,113,.13);
+  --success:#4ADE80; --success-soft:rgba(74,222,128,.14);
+  --shadow:0 4px 18px rgba(0,0,0,.4); --shadow-lg:0 14px 38px rgba(0,0,0,.5);
+}
+/* ================= BASE ================= */
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.6;font-size:15.5px;
+  -webkit-font-smoothing:antialiased;transition:background .3s,color .3s;
+}
+h1,h2,h3,h4{font-family:'Poppins','Inter',sans-serif;line-height:1.28;margin:0 0 .4em}
+p{margin:.3em 0 .8em}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit}
+img,svg,canvas{max-width:100%}
+.hidden{display:none!important}
+.mono{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:.85em}
+/* ================= TOPBAR ================= */
+.topbar{
+  position:sticky;top:0;z-index:60;background:var(--bg);
+  background:color-mix(in srgb,var(--bg) 86%,transparent);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--border);
+}
+.topbar-in{max-width:900px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:11px clamp(12px,3vw,20px)}
+.brand{display:flex;align-items:center;gap:9px;font-family:'Poppins',sans-serif;font-weight:700;font-size:1rem;color:var(--text);text-decoration:none;white-space:nowrap}
+.brand-logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,var(--primary),var(--secondary));color:#fff;flex:none}
+.topbar .grow{flex:1;min-width:0}
+.stat-chips{display:flex;gap:7px;align-items:center;overflow-x:auto;scrollbar-width:none}
+.stat-chips::-webkit-scrollbar{display:none}
+.chipstat{
+  display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
+  font-size:.78rem;font-weight:700;padding:5px 11px;border-radius:999px;
+  background:var(--surface);border:1px solid var(--border);color:var(--muted);
+}
+.chipstat b{color:var(--text)}
+.iconbtn{
+  width:38px;height:38px;border-radius:11px;border:1.5px solid var(--border);
+  background:var(--surface);color:var(--text);font-size:1.05rem;display:grid;place-items:center;flex:none;
+}
+.iconbtn:hover{border-color:var(--primary);color:var(--primary)}
+/* ================= TABBAR ================= */
+.tabbar{
+  position:fixed;bottom:0;left:0;right:0;z-index:60;display:flex;justify-content:center;
+  padding:0 10px calc(8px + env(safe-area-inset-bottom));pointer-events:none;
+}
+.tabbar-in{
+  pointer-events:auto;display:flex;gap:2px;max-width:640px;width:100%;
+  background:var(--surface);border:1px solid var(--border);border-radius:20px;
+  padding:7px;box-shadow:var(--shadow-lg);
+}
+.tab{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:7px 2px;border-radius:13px;border:0;background:transparent;
+  color:var(--muted);font-size:.66rem;font-weight:600;min-width:0;
+}
+.tab .ti{font-size:1.15rem;line-height:1}
+.tab.active{background:var(--primary-soft);color:var(--primary)}
+/* ================= LAYOUT ================= */
+.view{max-width:900px;margin:0 auto;padding:18px clamp(12px,3vw,20px) 110px}
+.sec-title{font-size:1.28rem;font-weight:700;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.sec-sub{color:var(--muted);font-size:.88rem;margin:-2px 0 14px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.row.between{justify-content:space-between}
+.grow{flex:1;min-width:0}
+/* ================= CARDS ================= */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:18px;box-shadow:var(--shadow);margin-bottom:14px}
+.card-tight{padding:13px 15px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:620px){.grid2,.grid3{grid-template-columns:1fr}}
+.menu-card{
+  display:flex;align-items:center;gap:13px;width:100%;text-align:left;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  padding:15px 16px;box-shadow:var(--shadow);margin-bottom:11px;color:var(--text);
+  transition:transform .16s,border-color .16s;
+}
+.menu-card:hover{transform:translateY(-2px);border-color:var(--primary)}
+.menu-card .mic{
+  width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-size:1.3rem;flex:none;
+  background:var(--primary-soft);
+}
+.menu-card b{display:block;font-size:.95rem}
+.menu-card span{font-size:.8rem;color:var(--muted)}
+.menu-card .arr{margin-left:auto;color:var(--muted);flex:none}
+/* ================= BUTTONS ================= */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:11px 20px;border-radius:12px;border:0;font-weight:600;font-size:.92rem;
+  transition:transform .15s,box-shadow .15s,opacity .15s;text-decoration:none;white-space:nowrap;
+}
+.btn:disabled{opacity:.55;cursor:not-allowed;transform:none!important}
+.btn:not(:disabled):hover{transform:translateY(-1px)}
+.btn-primary{background:linear-gradient(135deg,var(--primary),var(--primary-2));color:#fff;box-shadow:0 6px 16px rgba(37,99,235,.3)}
+.btn-teal{background:linear-gradient(135deg,var(--secondary),#0D9488);color:#fff}
+.btn-ghost{background:var(--surface);color:var(--text);border:1.5px solid var(--border)}
+.btn-ghost:hover{border-color:var(--primary);color:var(--primary)}
+.btn-danger{background:var(--danger-soft);color:var(--danger);border:1.5px solid transparent}
+.btn-sm{padding:8px 14px;font-size:.84rem;border-radius:10px}
+.btn-block{width:100%}
+.linkbtn{background:none;border:0;color:var(--primary);font-weight:600;font-size:.85rem;padding:4px}
+.grSamp{white-space:normal;text-align:left;height:auto}
+/* ================= FORMS ================= */
+.label{display:block;font-size:.82rem;font-weight:600;margin:0 0 6px;color:var(--muted)}
+.input,.select,.textarea{
+  width:100%;padding:11px 14px;border-radius:12px;border:1.5px solid var(--border);
+  background:var(--surface-2);color:var(--text);font-size:.93rem;
+}
+.textarea{min-height:110px;resize:vertical;line-height:1.55}
+.input:focus,.select:focus,.textarea:focus{outline:none;border-color:var(--primary);background:var(--surface)}
+.field{margin-bottom:13px}
+.hint{font-size:.76rem;color:var(--muted);margin-top:5px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{
+  padding:8px 14px;border-radius:999px;border:1.5px solid var(--border);
+  background:var(--surface);color:var(--muted);font-size:.84rem;font-weight:600;
+}
+.seg button.on{background:var(--primary);border-color:var(--primary);color:#fff}
+/* ================= QUIZ ================= */
+.qwrap{margin-top:12px}
+.qprompt{font-size:1.02rem;font-weight:600;margin-bottom:14px;font-family:'Poppins',sans-serif}
+.qopt{
+  display:block;width:100%;text-align:left;padding:12px 15px;margin-bottom:9px;
+  border-radius:12px;border:1.6px solid var(--border);background:var(--surface);
+  color:var(--text);font-size:.93rem;transition:all .14s;
+}
+.qopt:hover:not(:disabled){border-color:var(--primary);background:var(--primary-soft)}
+.qopt.correct{border-color:var(--success);background:var(--success-soft);font-weight:600}
+.qopt.wrong{border-color:var(--danger);background:var(--danger-soft)}
+.expl{font-size:.85rem;color:var(--muted);background:var(--surface-2);border-radius:11px;padding:11px 14px;margin:10px 0}
+.qbar{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.qbar .track{flex:1;height:7px;border-radius:99px;background:var(--border);overflow:hidden}
+.qbar .track i{display:block;height:100%;background:linear-gradient(90deg,var(--primary),var(--secondary));border-radius:99px;transition:width .4s}
+.qbar .n{font-size:.78rem;font-weight:700;color:var(--muted);min-width:52px;text-align:right}
+/* ================= PROGRESS / SKILL ================= */
+.sb{margin-bottom:11px}
+.sb .top{display:flex;justify-content:space-between;font-size:.82rem;font-weight:600;margin-bottom:5px}
+.sb .track{height:9px;border-radius:99px;background:var(--border);overflow:hidden}
+.sb .track i{display:block;height:100%;width:0;border-radius:99px;transition:width 1s ease}
+/* ================= CHAT ================= */
+.chatbox{
+  display:flex;flex-direction:column;height:min(58vh,520px);border:1px solid var(--border);
+  border-radius:var(--r);background:var(--surface-2);overflow:hidden;
+}
+.chatlog{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:9px}
+.bubble{max-width:86%;padding:10px 14px;border-radius:15px;font-size:.92rem;line-height:1.55;animation:pop .22s ease;overflow-wrap:break-word}
+.bubble.user{align-self:flex-end;background:linear-gradient(135deg,var(--primary),var(--primary-2));color:#fff;border-bottom-right-radius:5px}
+.bubble.bot{align-self:flex-start;background:var(--surface);border:1px solid var(--border);border-bottom-left-radius:5px}
+.bubble.bot b{color:var(--primary)}
+.bubble .en{color:var(--secondary);font-style:italic}
+.typing{align-self:flex-start;display:flex;gap:5px;padding:12px 15px;background:var(--surface);border:1px solid var(--border);border-radius:15px;border-bottom-left-radius:5px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:blink 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.2s}
+.typing i:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.chatin{display:flex;gap:8px;padding:11px;border-top:1px solid var(--border);background:var(--surface)}
+.chatin input{flex:1;min-width:0;padding:11px 15px;border-radius:12px;border:1.5px solid var(--border);background:var(--surface-2);color:var(--text);font-size:.92rem}
+.chatin input:focus{outline:none;border-color:var(--primary)}
+/* ================= FLASHCARD ================= */
+.flashzone{display:grid;place-items:center;margin:14px 0}
+.flashcard{width:min(480px,100%);height:290px;perspective:1100px;cursor:pointer}
+.flashcard .inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,.7,.3,1)}
+.flashcard.flipped .inner{transform:rotateY(180deg)}
+.fface{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:18px;border:1px solid var(--border);box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:22px;text-align:center;background:var(--surface)}
+.fface.back{transform:rotateY(180deg);align-items:flex-start;text-align:left;justify-content:flex-start;overflow:auto}
+.fword{font-size:clamp(1.5rem,5vw,2.1rem);font-family:'Poppins',sans-serif;font-weight:700;color:var(--primary)}
+.fmeta{font-size:.85rem;color:var(--muted);line-height:1.6}
+.fmeta b{color:var(--text)}
+/* ================= TIMER ================= */
+.timerpill{
+  display:inline-flex;align-items:center;gap:7px;font-family:'Poppins',sans-serif;
+  font-weight:700;font-size:1rem;padding:8px 16px;border-radius:999px;
+  background:var(--surface);border:1.6px solid var(--border);
+}
+.timerpill.low{border-color:var(--danger);color:var(--danger);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.55}}
+/* ================= TOAST / MODAL ================= */
+#toasts{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:200;display:grid;gap:8px;width:min(92vw,420px)}
+.toast{background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--primary);border-radius:13px;padding:12px 15px;font-size:.87rem;box-shadow:var(--shadow-lg);animation:pop .25s ease}
+.toast.err{border-left-color:var(--danger)}
+.toast.ok{border-left-color:var(--success)}
+.toast.warn{border-left-color:var(--accent)}
+.overlay{position:fixed;inset:0;z-index:100;background:rgba(8,14,26,.55);display:grid;place-items:center;padding:16px;backdrop-filter:blur(3px)}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:20px;width:min(560px,100%);max-height:88vh;overflow:auto;padding:22px;box-shadow:var(--shadow-lg)}
+.modal h3{margin-bottom:4px}
+.modal .x{float:right;width:32px;height:32px;border-radius:9px;border:1px solid var(--border);background:var(--surface-2);color:var(--muted)}
+/* ================= MISC ================= */
+.spin{width:20px;height:20px;border:2.5px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:rot .8s linear infinite;display:inline-block;vertical-align:-4px}
+@keyframes rot{to{transform:rotate(360deg)}
+}
+.loading{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.9rem;padding:26px 6px;justify-content:center}
+.empty{text-align:center;color:var(--muted);padding:34px 12px;font-size:.9rem}
+.empty .big{font-size:2.2rem;margin-bottom:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:.74rem;font-weight:700;padding:4px 11px;border-radius:999px}
+.pill.blue{background:var(--primary-soft);color:var(--primary)}
+.pill.teal{background:var(--secondary-soft);color:var(--secondary)}
+.pill.amber{background:var(--accent-soft);color:var(--accent)}
+.pill.red{background:var(--danger-soft);color:var(--danger)}
+.pill.green{background:var(--success-soft);color:var(--success)}
+.pill.violet{background:var(--violet-soft);color:var(--violet)}
+.pill.pink{background:var(--pink-soft);color:var(--pink)}
+.pill.gray{background:var(--surface-3);color:var(--muted)}
+code.sql{display:block;background:var(--surface-2);border:1px solid var(--border);border-radius:11px;padding:12px 14px;font-size:.76rem;white-space:pre;overflow-x:auto;font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--muted)}
+.diff{border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:var(--surface)}
+.diff .before{color:var(--danger);text-decoration:line-through;font-size:.88rem}
+.diff .after{color:var(--success);font-weight:600;margin-top:3px}
+.diff .why{font-size:.8rem;color:var(--muted);margin-top:5px}
+.scorebox{text-align:center;background:linear-gradient(135deg,var(--primary-soft),var(--secondary-soft));border-radius:16px;padding:20px;margin-bottom:14px}
+.scorebox b{font-size:2.4rem;font-family:'Poppins',sans-serif;color:var(--primary);display:block;line-height:1.15}
+.passage{background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:18px;font-size:.95rem;line-height:1.75;max-height:420px;overflow:auto}
+.passage .w{cursor:pointer;border-bottom:2px dotted var(--secondary);padding-bottom:1px}
+.passage .w:hover{color:var(--secondary)}
+kbd.rec{background:var(--danger);color:#fff;border-radius:8px;padding:3px 9px;font-size:.75rem;font-weight:700;animation:pulse 1.2s infinite}
+.stat-mini{background:var(--surface-2);border:1px solid var(--border);border-radius:13px;padding:12px;text-align:center}
+.stat-mini b{display:block;font-family:'Poppins',sans-serif;font-size:1.15rem}
+.stat-mini span{font-size:.72rem;color:var(--muted)}
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .5s,transform .5s}
+.reveal.visible{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (max-width:620px){
+  .brand span.bt{display:none}
+  .view{padding-bottom:100px}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar" id="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="#home" data-nav="home">
+      <span class="brand-logo">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg>
+      </span>
+      <span class="bt">Scholar English&nbsp;AI</span>
+    </a>
+    <div class="grow"></div>
+    <div class="stat-chips" id="statChips"></div>
+    <button class="iconbtn" id="btnTutor" title="AI Tutor">🎓</button>
+    <button class="iconbtn" id="btnTheme" title="Tema">🌙</button>
+    <button class="iconbtn" id="btnSettings" title="Pengaturan">⚙️</button>
+  </div>
+</header>
+
+<main id="view" class="view" aria-live="polite"></main>
+
+<nav class="tabbar" id="tabbar" aria-label="Navigasi utama">
+  <div class="tabbar-in" id="tabbarIn"></div>
+</nav>
+
+<div id="toasts"></div>
+<div id="modalRoot"></div>
+
+<script>
+/* ================================================================
+   Scholar English AI — Aplikasi web satu file, SEMUA FITUR ONLINE.
+   AI nyata: OpenAI · Google Gemini · Groq · OpenRouter (API key user)
+   STT nyata: Web Speech API / Whisper (OpenAI) · TTS nyata: Web Speech / OpenAI TTS
+   Sinkronisasi cloud opsional: Supabase (REST)
+   ================================================================ */
+/* ================= UTILS ================= */
+const $  = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const todayKey = (d = new Date()) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0,10); };
+const yesterKey = () => { const d = new Date(); d.setDate(d.getDate()-1); return todayKey(d); };
+const fmtDate = k => new Date(k + 'T00:00:00').toLocaleDateString('id-ID', { day:'numeric', month:'short', year:'numeric' });
+const SKILLS = ['Grammar','Vocabulary','Listening','Reading','Speaking','Writing'];
+const SKILL_HEX = { Grammar:'#2563EB', Vocabulary:'#14B8A6', Listening:'#8B5CF6', Reading:'#F59E0B', Speaking:'#EC4899', Writing:'#16A34A' };
+const CEFR_DESC = { A1:'Pemula — fokus basic grammar & kosakata harian.', A2:'Elementary — mulai bangun kalimat kompleks.', B1:'Intermediate — siap masuk materi akademik ringan.', B2:'Upper-intermediate — siap TOEFL/IELTS intensif.', C1:'Advanced — polish akurasi & academic writing.' };
+
+/* ================= STATE ================= */
+const STATE_KEY = 'sea_state_v2';
+const DEFAULT_STATE = {
+  version: 2,
+  profile: { name:'', targetToefl:575, examDate:'', level:null, createdAt:null },
+  gamify: { xp:0, streak:0, lastActive:'', badges:[] },
+  progress: { Grammar:0, Vocabulary:0, Listening:0, Reading:0, Speaking:0, Writing:0 },
+  placement: null,           // {date, correct, total, perSection:{}, level}
+  roadmap: null,             // {days:[{day,phase,focus,tasks:[{skill,title,minutes,done}]}], tip, generatedAt}
+  vocab: [],                 // {id,word,ipa,meaning,example,synonym,antonym,level,box,due,stats:{c,w}}
+  practice: { listening:[], reading:[], speaking:[], grammar:[], essay:[], challenges:[], sims:[] },
+  tutor: [],                 // [{role:'user'|'assistant', content, at}]
+  settings: {
+    provider:'openai', model:'gpt-4o-mini', apiKey:'',
+    ttsEngine:'browser', ttsVoice:'', ttsOpenAIVoice:'alloy', ttsRate:1,
+    sttEngine:'auto', langMode:'id', theme:'light',
+    supabase: { url:'', anonKey:'', table:'scholar_state', userKey:'' }
+  }
+};
+function loadState(){
+  try {
+    const raw = localStorage.getItem(STATE_KEY);
+    if (!raw) return structuredClone(DEFAULT_STATE);
+    const s = structuredClone(DEFAULT_STATE);
+    const saved = JSON.parse(raw);
+    // deep merge sederhana (saved menimpa default)
+    const merge = (base, over) => {
+      for (const k of Object.keys(over ?? {})) {
+        if (over[k] && typeof over[k] === 'object' && !Array.isArray(over[k]) && base[k] && typeof base[k] === 'object' && !Array.isArray(base[k])) merge(base[k], over[k]);
+        else base[k] = over[k];
+      }
+    };
+    merge(s, saved);
+    return s;
+  } catch (e) { console.warn('state load gagal', e); return structuredClone(DEFAULT_STATE); }
+}
+let state = loadState();
+function saveState(){ try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) { toastErr(e); } }
+function patchState(fn){ fn(state); saveState(); renderTopbar(); }
+
+/* ================= XP · STREAK ================= */
+function touchStreak(){
+  const t = todayKey();
+  if (state.gamify.lastActive === t) return;
+  state.gamify.streak = state.gamify.lastActive === yesterKey() ? state.gamify.streak + 1 : 1;
+  state.gamify.lastActive = t;
+}
+function awardXP(n, reason){
+  patchState(s => { touchStreak(); s.gamify.xp += n; });
+  toast('+' + n + ' XP — ' + esc(reason), 'ok');
+  checkBadges();
+}
+function updateSkill(skill, acc){ // acc 0-100
+  patchState(s => {
+    const old = s.progress[skill] ?? 0;
+    s.progress[skill] = Math.round(old * 0.7 + clamp(acc,0,100) * 0.3); // moving average
+  });
+}
+
+/* ================= TOAST & MODAL ================= */
+function toast(msg, type = 'info', ms = 4200){
+  const d = document.createElement('div');
+  d.className = 'toast ' + (type === 'err' ? 'err' : type === 'ok' ? 'ok' : type === 'warn' ? 'warn' : '');
+  d.innerHTML = msg;
+  $('#toasts').appendChild(d);
+  setTimeout(() => { d.style.opacity = '0'; d.style.transition = 'opacity .4s'; setTimeout(() => d.remove(), 420); }, ms);
+}
+function toastErr(e){ toast('⚠️ ' + esc(e?.message || String(e)), 'err', 8000); }
+function openModal(html, { onClose } = {}){
+  const root = $('#modalRoot');
+  root.innerHTML = '<div class="overlay" id="ovl"><div class="modal">' +
+    '<button class="x" id="mclose" aria-label="Tutup">✕</button>' + html + '</div></div>';
+  const close = () => { root.innerHTML = ''; onClose && onClose(); };
+  $('#mclose').addEventListener('click', close);
+  $('#ovl').addEventListener('click', e => { if (e.target.id === 'ovl') close(); });
+  root._close = close;
+  return close;
+}
+function closeModal(){ const r = $('#modalRoot'); if (r._close) r._close(); else r.innerHTML = ''; }
+function askConfirm(title, desc, okLabel = 'Ya, lanjut'){
+  return new Promise(resolve => {
+    let okClicked = false;
+    openModal('<h3>' + esc(title) + '</h3><p style="color:var(--muted);font-size:.92rem">' + desc + '</p>' +
+      '<div class="row" style="justify-content:flex-end;margin-top:10px">' +
+      '<button class="btn btn-ghost btn-sm" id="cNo">Batal</button>' +
+      '<button class="btn btn-primary btn-sm" id="cYes">' + esc(okLabel) + '</button></div>',
+      { onClose: () => { if (!okClicked) resolve(false); } });
+    $('#cNo').addEventListener('click', () => { okClicked = false; closeModal(); resolve(false); });
+    $('#cYes').addEventListener('click', () => { okClicked = true; closeModal(); resolve(true); });
+  });
+}
+async function withLoading(btn, fn, label = 'Memproses…'){
+  const old = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span> ' + esc(label);
+  try { return await fn(); }
+  finally { btn.disabled = false; btn.innerHTML = old; }
+}
+
+/* ================================================================
+   LAPISAN AI NYATA — OpenAI · Gemini · Groq · OpenRouter
+   ================================================================ */
+const PROVIDERS = {
+  openai:     { label:'OpenAI',  ep:'https://api.openai.com/v1/chat/completions', compat:true,  models:['gpt-4o-mini','gpt-4o','gpt-4.1-mini'], keyUrl:'https://platform.openai.com/api-keys' },
+  gemini:     { label:'Google Gemini', ep:'https://generativelanguage.googleapis.com/v1beta/models', compat:false, models:['gemini-2.0-flash','gemini-2.5-flash','gemini-1.5-flash'], keyUrl:'https://aistudio.google.com/apikey' },
+  groq:       { label:'Groq',    ep:'https://api.groq.com/openai/v1/chat/completions', compat:true, models:['llama-3.3-70b-versatile','llama-3.1-8b-instant'], keyUrl:'https://console.groq.com/keys' },
+  openrouter: { label:'OpenRouter', ep:'https://openrouter.ai/api/v1/chat/completions', compat:true, models:['openai/gpt-4o-mini','google/gemini-2.0-flash-001','meta-llama/llama-3.3-70b-instruct'], keyUrl:'https://openrouter.ai/keys' },
+};
+function fetchTimeout(url, opts = {}, ms = 180000){
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), ms);
+  return fetch(url, { ...opts, signal: ctl.signal }).finally(() => clearTimeout(t));
+}
+async function readAPIError(res, fallback = ''){
+  let msg = '';
+  try { const j = await res.json(); msg = j?.error?.message || j?.message || JSON.stringify(j).slice(0,300); }
+  catch { msg = fallback.slice(0,300); }
+  if (res.status === 401) msg += ' — API key salah/kedaluwarsa.';
+  if (res.status === 429) msg += ' — kuota/rate limit habis, tunggu sebentar.';
+  if (res.status === 404) msg += ' — model tidak tersedia untuk key ini, ganti model di Pengaturan.';
+  return 'AI error ' + res.status + ': ' + msg;
+}
+function netErrMsg(e){
+  if (e.name === 'AbortError') return 'Koneksi ke AI timeout (jaringan lambat?). Coba lagi.';
+  return 'Gagal terhubung ke server AI (' + (e.message || e) + '). Periksa koneksi internet. Beberapa provider memblokir CORS dari file:// — jalankan via https (GitHub Pages/localhost).';
+}
+function aiSystemPrompt(){
+  const mode = state.settings.langMode;
+  const base = 'You are Scholar English AI, an expert English coach for Indonesian students preparing for TOEFL/IELTS and graduate scholarships (LPDP, Fulbright, Chevening). Be concise, accurate and encouraging.';
+  if (mode === 'en') return base + ' Always reply in English.';
+  if (mode === 'bi') return base + ' Reply bilingual: English examples with Indonesian explanations.';
+  return base + ' Reply mainly in Bahasa Indonesia, but keep all English examples/phrases in English.';
+}
+async function aiChat(messages, opts = {}){
+  const s = state.settings;
+  if (!s.apiKey) throw new Error('API key belum diisi. Buka Pengaturan ⚙️ untuk mengaturnya.');
+  const p = PROVIDERS[s.provider];
+  const model = s.model || p.models[0];
+  try {
+    if (p.compat) return await aiChatOpenAICompat(p, model, messages, opts);
+    return await aiChatGemini(p, model, messages, opts);
+  } catch (e) {
+    if (e.name === 'TypeError') throw new Error(netErrMsg(e));
+    throw e;
+  }
+}
+async function aiChatOpenAICompat(p, model, messages, opts){
+  const s = state.settings;
+  const body = { model, messages, temperature: opts.temperature ?? 0.7, max_tokens: opts.maxTokens ?? 4096 };
+  if (opts.json) body.response_format = { type:'json_object' };
+  const headers = { 'Content-Type':'application/json', 'Authorization':'Bearer ' + s.apiKey };
+  if (s.provider === 'openrouter') { headers['HTTP-Referer'] = location.origin; headers['X-Title'] = 'Scholar English AI'; }
+  let res = await fetchTimeout(p.ep, { method:'POST', headers, body: JSON.stringify(body) });
+  if (!res.ok && opts.json && res.status === 400) {
+    // provider/model tak mendukung response_format → coba tanpa
+    delete body.response_format;
+    res = await fetchTimeout(p.ep, { method:'POST', headers, body: JSON.stringify(body) });
+  }
+  if (!res.ok) throw new Error(await readAPIError(res));
+  const data = await res.json();
+  const text = data.choices?.[0]?.message?.content ?? '';
+  if (!text) throw new Error('Respons AI kosong (model: ' + model + '). Coba lagi / ganti model.');
+  return text;
+}
+async function aiChatGemini(p, model, messages, opts){
+  const s = state.settings;
+  const sys = messages.filter(m => m.role === 'system').map(m => m.content).join('\n');
+  const contents = messages.filter(m => m.role !== 'system').map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
+  const genCfg = { temperature: opts.temperature ?? 0.7, maxOutputTokens: opts.maxTokens ?? 8192 };
+  if (opts.json) genCfg.responseMimeType = 'application/json';
+  const body = { contents, generationConfig: genCfg };
+  if (sys) body.systemInstruction = { parts: [{ text: sys }] };
+  const url = p.ep + '/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(s.apiKey);
+  let res = await fetchTimeout(url, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) });
+  if (!res.ok && opts.json && res.status === 400) {
+    delete genCfg.responseMimeType;
+    res = await fetchTimeout(url, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) });
+  }
+  if (!res.ok) throw new Error(await readAPIError(res));
+  const data = await res.json();
+  const cand = data.candidates?.[0];
+  const text = (cand?.content?.parts || []).map(x => x.text || '').join('');
+  if (!text) throw new Error(cand?.finishReason === 'SAFETY' ? 'Respons ditolak filter keamanan Gemini. Ubah prompt / ganti provider.' : 'Respons AI kosong. Coba lagi.');
+  return text;
+}
+function extractJSON(text){
+  let t = String(text).trim().replace(/^```(?:json)?/i, '').replace(/```$/,'').trim();
+  const a = t.indexOf('{'); const b = t.lastIndexOf('}');
+  if (a === -1 || b === -1) throw new Error('AI tidak mengembalikan JSON. Balasan: ' + t.slice(0,160));
+  t = t.slice(a, b + 1)
+       .replace(/[“”„]/g, '"').replace(/[‘’]/g, "'")
+       .replace(/,\s*([}\]])/g, '$1');
+  return JSON.parse(t);
+}
+async function aiJSON(system, user, opts = {}){
+  const messages = [
+    { role:'system', content: aiSystemPrompt() + '\n' + system + '\nIMPORTANT: respond with VALID JSON only — no markdown fences, no commentary. Follow the schema exactly.' },
+    { role:'user', content: user },
+  ];
+  let text;
+  try { text = await aiChat(messages, { ...opts, json:true }); return extractJSON(text); }
+  catch (e) {
+    if (/JSON|json/.test(e.message)) {
+      // 1x percobaan perbaikan
+      messages.push({ role:'assistant', content:String(e.message).slice(0,80) }, { role:'user', content:'Your previous reply was not valid JSON. Reply again with VALID JSON only, matching the schema. No extra text.' });
+      text = await aiChat(messages, { ...opts, json:true });
+      return extractJSON(text);
+    }
+    throw e;
+  }
+}
+async function aiTestConnection(){
+  const t0 = performance.now();
+  const r = await aiChat([{ role:'user', content:'Reply with exactly: OK' }], { temperature:0, maxTokens:10 });
+  return { ms: Math.round(performance.now() - t0), reply: r.trim().slice(0,40) };
+}
+
+/* ================================================================
+   TTS NYATA — Web Speech API (default) / OpenAI TTS (neural)
+   ================================================================ */
+let ttsAudioEl = null;
+let ttsVoices = [];
+function ttsLoadVoices(){
+  try { ttsVoices = speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith('en')); } catch { ttsVoices = []; }
+}
+if ('speechSynthesis' in window) { ttsLoadVoices(); speechSynthesis.onvoiceschanged = ttsLoadVoices; }
+function stopTTS(){ try { speechSynthesis.cancel(); } catch {} if (ttsAudioEl) { ttsAudioEl.pause(); ttsAudioEl = null; } }
+async function ttsSpeak(text, opts = {}){
+  stopTTS();
+  const s = state.settings;
+  const clean = String(text).replace(/[*#`>]/g, '').slice(0, 3800);
+  if (s.ttsEngine === 'openai' && s.apiKey && s.provider === 'openai') {
+    const res = await fetchTimeout('https://api.openai.com/v1/audio/speech', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + s.apiKey },
+      body: JSON.stringify({ model:'tts-1', voice: s.ttsOpenAIVoice || 'alloy', input: clean, speed: clamp(s.ttsRate || 1, .5, 2) })
+    });
+    if (!res.ok) throw new Error('OpenAI TTS error ' + res.status + ': ' + (await res.text().catch(() => '')).slice(0,150));
+    const blob = await res.blob();
+    ttsAudioEl = new Audio(URL.createObjectURL(blob));
+    await ttsAudioEl.play();
+    return new Promise(r => { ttsAudioEl.onended = r; });
+  }
+  if (!('speechSynthesis' in window)) throw new Error('Browser tidak mendukung Text-to-Speech. Gunakan Chrome/Edge, atau aktifkan OpenAI TTS di Pengaturan.');
+  const u = new SpeechSynthesisUtterance(clean);
+  u.lang = 'en-US';
+  u.rate = clamp(s.ttsRate || 1, .5, 2);
+  const v = ttsVoices.find(x => x.voiceURI === s.ttsVoice) || ttsVoices[0];
+  if (v) u.voice = v;
+  speechSynthesis.speak(u);
+  return new Promise(r => { u.onend = r; u.onerror = r; });
+}
+
+/* ================================================================
+   STT NYATA — Web Speech API (live, gratis) / Whisper OpenAI (rekam+unggah)
+   ================================================================ */
+function sttWebSupported(){ return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
+function sttOnce(lang = 'en-US', { maxSeconds = 20, onStatus } = {}){
+  const engine = state.settings.sttEngine;
+  if (engine === 'whisper') return sttWhisper({ maxSeconds, onStatus });
+  if (engine === 'web' && !sttWebSupported()) return Promise.reject(new Error('Web Speech API tidak tersedia di browser ini (butuh Chrome/Edge). Gunakan Whisper di Pengaturan, atau ketik jawaban.'));
+  if (engine === 'auto' && !sttWebSupported()) return sttWhisper({ maxSeconds, onStatus });
+  return new Promise((resolve, reject) => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const rec = new SR();
+    rec.lang = lang;
+    rec.interimResults = true;
+    rec.continuous = false;
+    let finalText = '';
+    let stopped = false;
+    onStatus && onStatus({ state:'listening', stop: () => { stopped = true; rec.stop(); } });
+    rec.onresult = e => {
+      let interim = '';
+      for (const r of e.results) { if (r.isFinal) finalText += r[0].transcript; else interim += r[0].transcript; }
+      onStatus && onStatus({ state:'partial', text:(finalText + ' ' + interim).trim() });
+    };
+    rec.onerror = e => reject(new Error('STT error: ' + e.error + (e.error === 'not-allowed' ? ' — izinkan akses mikrofon di browser.' : e.error === 'no-speech' ? ' — tidak ada suara terdeteksi.' : '')));
+    rec.onend = () => { if (!stopped) resolve(finalText.trim()); };
+    const t = setTimeout(() => { stopped = true; rec.stop(); }, maxSeconds * 1000);
+    rec.onend = () => { clearTimeout(t); resolve(finalText.trim()); };
+    try { rec.start(); } catch (e) { reject(new Error('Gagal memulai mikrofon: ' + e.message)); }
+  });
+}
+async function sttWhisper({ maxSeconds = 20, onStatus } = {}){
+  const s = state.settings;
+  if (!s.apiKey) throw new Error('Whisper butuh API key (Pengaturan). Atau gunakan browser Chrome/Edge untuk Web Speech API.');
+  if (s.provider !== 'openai') throw new Error('Whisper hanya tersedia lewat provider OpenAI. Ganti provider ke OpenAI di Pengaturan, atau pakai Chrome (Web Speech).');
+  onStatus && onStatus({ state:'recording' });
+  const stream = await navigator.mediaDevices.getUserMedia({ audio:true });
+  const rec = new MediaRecorder(stream);
+  const chunks = [];
+  rec.ondataavailable = e => chunks.push(e.data);
+  rec.start();
+  const stopFn = new Promise(resolve => { rec.onstop = resolve; });
+  const auto = setTimeout(() => rec.state !== 'inactive' && rec.stop(), maxSeconds * 1000);
+  onStatus && onStatus({ state:'recording', stop: () => { clearTimeout(auto); rec.state !== 'inactive' && rec.stop(); } });
+  await stopFn;
+  stream.getTracks().forEach(t => t.stop());
+  const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+  onStatus && onStatus({ state:'transcribing' });
+  const fd = new FormData();
+  fd.append('file', blob, 'speech.webm');
+  fd.append('model', 'whisper-1');
+  fd.append('language', 'en');
+  const res = await fetchTimeout('https://api.openai.com/v1/audio/transcriptions', {
+    method:'POST', headers:{ 'Authorization':'Bearer ' + s.apiKey }, body: fd
+  });
+  if (!res.ok) throw new Error('Whisper error ' + res.status + ': ' + (await res.text().catch(() => '')).slice(0,150));
+  const data = await res.json();
+  return (data.text || '').trim();
+}
+
+/* ================= ROUTER ================= */
+const TABS = [
+  { id:'home',   icon:'🏠', label:'Home' },
+  { id:'learn',  icon:'📚', label:'Belajar' },
+  { id:'speak',  icon:'🎙️', label:'Bicara' },
+  { id:'write',  icon:'✍️', label:'Menulis' },
+  { id:'vocab',  icon:'🃏', label:'Kata' },
+  { id:'more',   icon:'⋯',  label:'Lain' },
+];
+let route = 'home';
+let routeArg = null;
+function nav(r, arg = null){
+  stopTTS();
+  route = r; routeArg = arg;
+  window.scrollTo({ top:0 });
+  render();
+}
+function render(){
+  renderTabbar();
+  const v = $('#view');
+  v.innerHTML = '';
+  const fn = VIEWS[route] || VIEWS.home;
+  fn(v, routeArg);
+}
+function renderTabbar(){
+  $('#tabbarIn').innerHTML = TABS.map(t =>
+    '<button class="tab ' + (route === t.id || (t.id === 'home' && route === 'placement') ? 'active' : '') + '" data-nav="' + t.id + '">' +
+    '<span class="ti">' + t.icon + '</span>' + t.label + '</button>').join('');
+  $$('#tabbarIn .tab').forEach(b => b.addEventListener('click', () => nav(b.dataset.nav)));
+}
+function renderTopbar(){
+  const lv = state.profile.level ? esc(state.profile.level) : '—';
+  $('#statChips').innerHTML =
+    '<span class="chipstat">🎖️ <b>' + lv + '</b></span>' +
+    '<span class="chipstat">🔥 <b>' + state.gamify.streak + '</b></span>' +
+    '<span class="chipstat">⚡ <b>' + state.gamify.xp + '</b> XP</span>' +
+    '<span class="chipstat">🃏 <b>' + state.vocab.filter(w => w.box >= 4).length + '</b>/' + state.vocab.length + '</span>';
+  document.documentElement.dataset.theme = state.settings.theme;
+  $('#btnTheme').textContent = state.settings.theme === 'dark' ? '☀️' : '🌙';
+}
+function radarSVG(values){
+  const N = values.length, cx = 130, cy = 128, R = 92;
+  const isDark = document.documentElement.dataset.theme === 'dark';
+  const gridC = isDark ? '#2A3A55' : '#D8DFEA';
+  const labelC = isDark ? '#94A3B8' : '#64748B';
+  let g = '';
+  [0.25,0.5,0.75,1].forEach(f => {
+    const pts = [];
+    for (let i = 0; i < N; i++){ const a = -Math.PI/2 + i*2*Math.PI/N; pts.push((cx+R*f*Math.cos(a)).toFixed(1)+','+(cy+R*f*Math.sin(a)).toFixed(1)); }
+    g += '<polygon points="' + pts.join(' ') + '" fill="none" stroke="' + gridC + '" stroke-width="1"/>';
+  });
+  for (let i = 0; i < N; i++){
+    const a = -Math.PI/2 + i*2*Math.PI/N;
+    const lx = cx + (R+22)*Math.cos(a), ly = cy + (R+22)*Math.sin(a);
+    g += '<line x1="'+cx+'" y1="'+cy+'" x2="'+(cx+R*Math.cos(a)).toFixed(1)+'" y2="'+(cy+R*Math.sin(a)).toFixed(1)+'" stroke="'+gridC+'"/>';
+    const anchor = Math.abs(Math.cos(a)) < .3 ? 'middle' : (Math.cos(a) > 0 ? 'start' : 'end');
+    g += '<text x="'+lx.toFixed(1)+'" y="'+(ly+4).toFixed(1)+'" text-anchor="'+anchor+'" font-size="10.5" font-weight="600" fill="'+labelC+'">'+values[i].name+'</text>';
+  }
+  const pts = values.map((d,i) => { const a = -Math.PI/2 + i*2*Math.PI/N; const r = R*(clamp(d.v,0,100)/100); return (cx+r*Math.cos(a)).toFixed(1)+','+(cy+r*Math.sin(a)).toFixed(1); });
+  g += '<polygon points="'+pts.join(' ')+'" fill="rgba(37,99,235,.22)" stroke="var(--primary)" stroke-width="2" stroke-linejoin="round"/>';
+  values.forEach((d,i) => { const a = -Math.PI/2 + i*2*Math.PI/N; const r = R*(clamp(d.v,0,100)/100); g += '<circle cx="'+(cx+r*Math.cos(a)).toFixed(1)+'" cy="'+(cy+r*Math.sin(a)).toFixed(1)+'" r="3.2" fill="'+(SKILL_HEX[d.name]||'#2563EB')+'"/>'; });
+  return '<svg viewBox="0 0 260 260" width="100%" style="max-width:300px" role="img" aria-label="Radar kemampuan">' + g + '</svg>';
+}
+function skillValues(){
+  return SKILLS.map(k => ({ name:k, v: state.progress[k] ?? 0 }));
+}
+
+/* ================= ONBOARDING ================= */
+function needsOnboarding(){ return !state.profile.createdAt; }
+function viewOnboarding(v){
+  document.title = 'Mulai — Scholar English AI';
+  const p = PROVIDERS[state.settings.provider] || PROVIDERS.openai;
+  v.innerHTML =
+  '<div style="max-width:560px;margin:4vh auto 0">' +
+  '<div class="card" style="text-align:center;padding:28px 22px">' +
+    '<div style="font-size:2.6rem">🎓</div>' +
+    '<h1 style="font-size:1.5rem">Scholar English AI</h1>' +
+    '<p style="color:var(--muted);font-size:.92rem">AI English Coach pribadi untuk TOEFL/IELTS & beasiswa S2-mu.<br>Placement test · Roadmap 90 hari · AI Tutor · Listening · Reading · Speaking · Writing · Vocabulary SRS · Simulasi TOEFL.</p>' +
+    '<div class="row" style="justify-content:center;gap:8px">' +
+      '<span class="pill blue">🤖 AI nyata via API key-mu</span><span class="pill teal">🎙️ STT & TTS nyata</span><span class="pill amber">☁️ Sinkron Supabase opsional</span>' +
+    '</div>' +
+  '</div>' +
+  '<div class="card"><h3>1 · Profil kamu</h3>' +
+    '<div class="field"><label class="label">Nama</label><input class="input" id="obName" placeholder="cth. Andi Pratama" maxlength="40"></div>' +
+    '<div class="grid2"><div class="field"><label class="label">Target skor TOEFL (iBT)</label><select class="select" id="obTarget"><option>80</option><option>90</option><option selected>100</option><option>110</option></select></div>' +
+    '<div class="field"><label class="label">Tanggal ujian (opsional)</label><input class="input" id="obDate" type="date"></div></div>' +
+  '</div>' +
+  '<div class="card"><h3>2 · Sambungkan AI</h3>' +
+    '<p class="sec-sub">Aplikasi memanggil AI sungguhan lewat API key <b>milikmu</b> — key tersimpan hanya di browser ini, tidak dikirim ke mana pun selain provider AI.</p>' +
+    '<div class="field"><label class="label">Provider</label><select class="select" id="obProvider">' +
+      Object.entries(PROVIDERS).map(([k,pp]) => '<option value="'+k+'"'+(k===state.settings.provider?' selected':'')+'>'+pp.label+'</option>').join('') + '</select></div>' +
+    '<div class="field"><label class="label">Model</label><input class="input" id="obModel" list="obModels" value="' + esc(state.settings.model) + '">' +
+      '<datalist id="obModels">' + p.models.map(m => '<option value="'+m+'">').join('') + '</datalist>' +
+      '<div class="hint" id="obKeyHint">Dapatkan key gratis/berbayar: <a href="'+p.keyUrl+'" target="_blank" rel="noopener">'+p.keyUrl+'</a></div></div>' +
+    '<div class="field"><label class="label">API Key</label><input class="input" id="obKey" type="password" placeholder="sk-… / AIza… / gsk_…" autocomplete="off"></div>' +
+    '<div class="row"><button class="btn btn-ghost btn-sm" id="obTest">🔌 Test koneksi</button><span id="obTestOut" style="font-size:.85rem;color:var(--muted)"></span></div>' +
+  '</div>' +
+  '<button class="btn btn-primary btn-block" id="obStart" style="margin-bottom:40px">🚀 Mulai &amp; Ambil Placement Test</button>' +
+  '<p class="hint" style="text-align:center;margin-bottom:40px">Placement test (± 5 menit) menentukan level CEFR & roadmap personal-mu.</p></div>';
+  $('#obProvider').addEventListener('change', e => {
+    const pp = PROVIDERS[e.target.value];
+    $('#obModel').value = pp.models[0];
+    $('#obKeyHint').innerHTML = 'Dapatkan key: <a href="'+pp.keyUrl+'" target="_blank" rel="noopener">'+pp.keyUrl+'</a>';
+    $('#obModels').innerHTML = pp.models.map(m => '<option value="'+m+'">').join('');
+  });
+  $('#obTest').addEventListener('click', e => withLoading(e.currentTarget, async () => {
+    $('#obTestOut').textContent = 'Mengetes…';
+    patchState(s => { s.settings.provider = $('#obProvider').value; s.settings.model = $('#obModel').value.trim(); s.settings.apiKey = $('#obKey').value.trim(); });
+    const r = await aiTestConnection();
+    $('#obTestOut').innerHTML = '✅ Tersambung <b>' + esc(r.reply) + '</b> (' + r.ms + ' ms)';
+  }, 'Mengetes…').catch(er => { $('#obTestOut').innerHTML = '❌ ' + esc(er.message); }));
+  $('#obStart').addEventListener('click', e => withLoading(e.currentTarget, () => {
+    const name = $('#obName').value.trim();
+    if (!name) { toast('Isi nama dulu ya 😊', 'warn'); throw new Error('skip'); }
+    patchState(s => {
+      s.profile.name = name;
+      s.profile.targetToefl = +$('#obTarget').value;
+      s.profile.examDate = $('#obDate').value;
+      s.profile.createdAt = new Date().toISOString();
+      s.settings.provider = $('#obProvider').value;
+      s.settings.model = $('#obModel').value.trim() || PROVIDERS[$('#obProvider').value].models[0];
+      s.settings.apiKey = $('#obKey').value.trim();
+    });
+    if (!state.settings.apiKey) toast('💡 Tanpa API key, fitur AI tidak bisa jalan. Isi nanti di Pengaturan ⚙️.', 'warn', 6000);
+    nav('placement');
+  }, 'Menyimpan…').catch(er => { if (er.message !== 'skip') toastErr(er); }));
+}
+
+/* ================= TOPBAR EVENTS ================= */
+$('#btnTheme').addEventListener('click', () => patchState(s => { s.settings.theme = s.settings.theme === 'dark' ? 'light' : 'dark'; }));
+$('#btnSettings').addEventListener('click', () => openSettings());
+$('#btnTutor').addEventListener('click', () => nav('tutor'));
+document.body.addEventListener('click', e => {
+  const a = e.target.closest('[data-nav]');
+  if (a) { e.preventDefault(); nav(a.dataset.nav); }
+});
+
+/* ================= BOOT GUARD (VIEWS diisi chunk berikutnya) ================= */
+const VIEWS = {}; // diisi modul view
+/* ================================================================
+   VIEW: HOME / DASHBOARD
+   ================================================================ */
+function menuCard(icon, bgVar, title, desc, navTo){
+  return '<button class="menu-card" data-nav="' + navTo + '">' +
+    '<span class="mic" style="background:' + bgVar + '">' + icon + '</span>' +
+    '<span class="grow"><b>' + title + '</b><span>' + desc + '</span></span>' +
+    '<span class="arr">›</span></button>';
+}
+VIEWS.home = v => {
+  if (needsOnboarding()) return viewOnboarding(v);
+  const p = state.profile;
+  const today = todayKey();
+  const activeToday = state.gamify.lastActive === today;
+  const nextDay = state.roadmap ? state.roadmap.days.find(d => !d.tasks.every(t => t.done)) : null;
+  const doneCount = state.roadmap ? state.roadmap.days.filter(d => d.tasks.every(t => t.done)).length : 0;
+  const avg = Math.round(SKILLS.reduce((a,k) => a + (state.progress[k]||0), 0) / SKILLS.length);
+  const ibt = Math.round(avg * 1.2);
+  const gap = p.targetToefl ? ibt - Math.round(p.targetToefl * 0.833) : 0;
+  v.innerHTML =
+  '<h2 class="sec-title">Halo, ' + esc(p.name || 'Sahabat Beasiswa') + '! 👋</h2>' +
+  '<p class="sec-sub">' + (p.level ? 'Level-mu <b>' + p.level + '</b> · ' + CEFR_DESC[p.level] : 'Ambil placement test untuk menentukan level-mu.') + '</p>' +
+  '<div class="grid3 reveal">' +
+    '<div class="stat-mini"><b>⚡ ' + state.gamify.xp + '</b><span>Total XP</span></div>' +
+    '<div class="stat-mini"><b>🔥 ' + state.gamify.streak + '</b><span>Streak hari</span></div>' +
+    '<div class="stat-mini"><b>🃏 ' + state.vocab.filter(w => w.box >= 4).length + '/' + state.vocab.length + '</b><span>Kata dikuasai</span></div>' +
+  '</div>' +
+  (!activeToday ? '<div class="card card-tight" style="border-left:4px solid var(--accent);margin-top:12px">☀️ Belum belajar hari ini — jaga streak-mu! Mulai dari <b>Daily Challenge</b> atau roadmap.</div>' : '') +
+  '<div class="grid2" style="margin-top:14px;align-items:stretch">' +
+    '<div class="card" style="text-align:center"><h3 style="font-size:1rem">Peta Kemampuan</h3>' + radarSVG(skillValues()) +
+      '<div style="font-size:.75rem;color:var(--muted)">Diperbarui otomatis dari setiap latihan</div></div>' +
+    '<div class="card"><h3 style="font-size:1rem">Skor per skill</h3><div id="homeBars">' +
+      SKILLS.map(k => '<div class="sb"><div class="top"><span>' + k + '</span><span>' + (state.progress[k]||0) + '/100</span></div>' +
+      '<div class="track"><i style="width:' + (state.progress[k]||0) + '%;background:' + SKILL_HEX[k] + '"></i></div></div>').join('') +
+    '</div>' +
+    '<div style="margin-top:12px;padding:12px;background:var(--surface-2);border-radius:13px;text-align:center">' +
+      '<div style="font-family:Poppins;font-weight:800;font-size:1.7rem;color:var(--primary)">' + ibt + '</div>' +
+      '<div style="font-size:.78rem;color:var(--muted)">prediksi TOEFL iBT · target ' + (p.targetToefl || '—') + ' (' + Math.round((p.targetToefl||100)*0.833) + ')</div>' +
+      '<div style="margin-top:6px">' + (p.targetToefl ? (gap >= 0 ? '<span class="pill green">✅ Sesuai target</span>' : '<span class="pill red">Gap ' + Math.abs(gap) + ' poin</span>') : '') + '</div>' +
+    '</div></div>' +
+  '</div>' +
+  '<div class="card"><div class="row between"><h3 style="font-size:1.05rem">🗓️ Roadmap 90 Hari</h3>' +
+    (state.roadmap ? '<span class="pill teal">' + doneCount + '/90 hari selesai</span>' : '<span class="pill gray">Belum dibuat</span>') + '</div>' +
+    (nextDay ? '<p style="font-size:.88rem;color:var(--muted)">Hari ' + nextDay.day + ' · ' + esc(nextDay.focus) + ' · ' + nextDay.tasks.length + ' aktivitas</p>' +
+      '<button class="btn btn-primary btn-sm" data-nav="roadmap">Lanjutkan ▶</button>' :
+      '<p style="font-size:.88rem;color:var(--muted)">' + (p.level ? 'Roadmap personal-mu belum dibuat. AI akan menyusun 90 hari belajar sesuai level ' + p.level + '.' : 'Ambil placement test dulu, lalu AI menyusun roadmap-mu.') + '</p>' +
+      '<button class="btn btn-primary btn-sm" data-nav="' + (p.level ? 'roadmap' : 'placement') + '">' + (p.level ? 'Buat Roadmap 🗺️' : 'Ambil Placement 🧭') + '</button>') +
+  '</div>' +
+  '<h3 style="margin:18px 0 10px;font-size:1.05rem">Menu cepat</h3>' +
+  menuCard('🧭','var(--primary-soft)','Placement Test','Tes 15 soal AI — grammar, vocab, reading, listening, speaking','placement') +
+  menuCard('⏱️','var(--violet-soft)','Simulasi TOEFL','3 section bertimer + skor iBT & histori','toefl') +
+  menuCard('🔥','var(--accent-soft)','Daily Challenge','Misi harian campuran — XP & jaga streak','challenge') +
+  menuCard('🎓','var(--secondary-soft)','AI Tutor','Tanya apa saja — dosen virtual 24/7','tutor') +
+  '<div style="height:8px"></div>';
+};
+
+/* ================================================================
+   VIEW: PLACEMENT TEST (soal digenerate AI nyata)
+   ================================================================ */
+let plq = null; // {qs, i, answers}
+VIEWS.placement = v => {
+  if (!state.settings.apiKey) { viewNoKey(v, 'Placement Test'); return; }
+  if (plq && plq.i < plq.qs.length) return renderPlQ(v);
+  if (plq && plq.i >= plq.qs.length) return renderPlResult(v);
+  const prev = state.placement;
+  v.innerHTML =
+  '<h2 class="sec-title">🧭 Placement Test</h2>' +
+  '<p class="sec-sub">AI membuat <b>15 soal personal</b> — 3 Grammar, 3 Vocabulary, 2 Reading, 3 Listening (audio TTS), 3 Speaking. Hasilnya menentukan level CEFR & roadmap-mu.</p>' +
+  (prev ? '<div class="card scorebox"><b>' + prev.level + '</b><span style="color:var(--muted);font-size:.85rem">' + fmtDate(prev.date.slice(0,10)) + ' · ' + prev.correct + '/' + prev.total + ' benar · ' +
+    'Ambil ulang untuk memperbarui (hasil lama diganti).</span></div>' : '') +
+  '<button class="btn btn-primary btn-block" id="plGen">🤖 Generate Soal via AI</button>' +
+  '<p class="hint" style="text-align:center;margin-top:8px">Butuh ± 10–20 detik · jangan tutup halaman saat generate.</p>' +
+  '<div id="plErr"></div>';
+  $('#plGen').addEventListener('click', e => withLoading(e.currentTarget, generatePlacement, 'AI menyusun soal…')
+    .then(() => { render(); })
+    .catch(er => { $('#plErr').innerHTML = '<div class="diff" style="border-left-color:var(--danger)"><div class="why">⚠️ ' + esc(er.message) + '</div></div>'; }));
+};
+function viewNoKey(v, fitur){
+  v.innerHTML =
+  '<h2 class="sec-title">🔑 Sambungkan AI dulu</h2>' +
+  '<p class="sec-sub">Fitur <b>' + esc(fitur) + '</b> memanggil AI sungguhan, jadi butuh API key. Key-mu tersimpan hanya di browser ini.</p>' +
+  '<div class="card">' +
+  '<div class="field"><label class="label">Provider</label><select class="select" id="nkProvider">' +
+  Object.entries(PROVIDERS).map(([k,pp]) => '<option value="'+k+'"'+(k===state.settings.provider?' selected':'')+'>'+pp.label+'</option>').join('') + '</select></div>' +
+  '<div class="field"><label class="label">API Key</label><input class="input" id="nkKey" type="password" placeholder="sk-… / AIza… / gsk_…" autocomplete="off"></div>' +
+  '<div class="row"><button class="btn btn-primary btn-sm" id="nkSave">💾 Simpan &amp; Lanjut</button>' +
+  '<a class="btn btn-ghost btn-sm" id="nkUrl" href="' + PROVIDERS[state.settings.provider].keyUrl + '" target="_blank" rel="noopener">Dapatkan key ↗</a></div></div>';
+  $('#nkProvider').addEventListener('change', e => { $('#nkUrl').href = PROVIDERS[e.target.value].keyUrl; });
+  $('#nkSave').addEventListener('click', () => {
+    const key = $('#nkKey').value.trim();
+    if (!key) { toast('Key masih kosong', 'warn'); return; }
+    patchState(s => { s.settings.provider = $('#nkProvider').value; s.settings.apiKey = key; s.settings.model = s.settings.model || PROVIDERS[s.settings.provider].models[0]; });
+    toast('API key tersimpan ✅', 'ok');
+    render();
+  });
+}
+async function generatePlacement(){
+  const lvHint = state.profile.level || 'mixed A2-C1';
+  const data = await aiJSON(
+    'You create English placement tests for Indonesian learners (level: ' + lvHint + ').',
+    `Generate a placement test with EXACTLY 15 questions:
+- 3 Grammar (MCQ, sentence completion)
+- 3 Vocabulary (MCQ, meaning/synonym in context)
+- 2 Reading (short passage 60-90 words inside "stem", question about it)
+- 3 Listening (the TEXT TO BE READ ALOUD goes in "audio"; "stem" is a question about the audio WITHOUT quoting it)
+- 4 Speaking/Usage (most appropriate response, pragmatics, politeness)
+Difficulty escalates from 1 (easy) to 5 (hard) across the whole test.
+Schema: {"questions":[{"section":"Grammar|Vocabulary|Reading|Listening|Speaking","difficulty":1,"stem":"...","audio":"only for Listening, else empty string","options":["a","b","c","d"],"answer":0,"expl":"short explanation"}]}
+Rules: options exactly 4; "answer" = index 0-3 of the correct option; all English content; "expl" in Indonesian.`,
+    { temperature:0.9, maxTokens:4000 });
+  const qs = (data.questions || []).filter(q => q && Array.isArray(q.options) && q.options.length === 4 && Number.isInteger(q.answer));
+  if (qs.length < 8) throw new Error('Soal yang dihasilkan AI tidak lengkap (' + qs.length + ' soal). Coba lagi.');
+  plq = { qs, i:0, answers:[] };
+}
+function renderPlQ(v){
+  const q = plq.qs[plq.i];
+  const isListening = q.section === 'Listening' && q.audio;
+  v.innerHTML =
+  '<h2 class="sec-title">🧭 Placement Test</h2>' +
+  '<div class="qbar"><div class="track"><i style="width:' + ((plq.i+1)/plq.qs.length*100) + '%"></i></div>' +
+  '<span class="n">' + (plq.i+1) + '/' + plq.qs.length + '</span></div>' +
+  '<span class="pill blue">' + q.section + '</span> <span class="pill gray">tingkat ' + q.difficulty + '/5</span>' +
+  (isListening ? '<div class="card card-tight" style="margin-top:12px"><div class="row">' +
+    '<button class="btn btn-teal btn-sm" id="plAudio">🔊 Putar audio (TTS)</button>' +
+    '<button class="btn btn-ghost btn-sm" id="plAudioStop">⏹</button>' +
+    '<span style="font-size:.78rem;color:var(--muted)">Dengarkan dulu, jawab tanpa melihat teks</span></div></div>' : '') +
+  '<div class="card qwrap"><p class="qprompt">' + (isListening ? esc(q.stem) : esc(q.stem).replace(/\n/g,'<br>')) + '</p><div id="plOpts"></div><div id="plExpl"></div>' +
+  '<div class="row between" style="margin-top:12px"><button class="btn btn-ghost btn-sm" id="plQuit">✕ Keluar</button>' +
+  '<button class="btn btn-primary btn-sm" id="plNext" disabled>Lanjut →</button></div></div>';
+  if (isListening) {
+    $('#plAudio').addEventListener('click', e => withLoading(e.currentTarget, () => ttsSpeak(q.audio), 'Memutar…').catch(toastErr));
+    $('#plAudioStop').addEventListener('click', stopTTS);
+  }
+  const opts = $('#plOpts');
+  q.options.forEach((opt, i) => {
+    const b = document.createElement('button');
+    b.className = 'qopt';
+    b.innerHTML = '<b>' + String.fromCharCode(65+i) + '.</b> ' + esc(opt);
+    b.addEventListener('click', () => {
+      [...opts.children].forEach((x,j) => { x.disabled = true; if (j === q.answer) x.classList.add('correct'); else if (j === i) x.classList.add('wrong'); });
+      plq.answers[plq.i] = (i === q.answer);
+      $('#plExpl').innerHTML = '<div class="expl">' + (i === q.answer ? '✅ Benar. ' : '❌ Salah. ') + esc(q.expl || '') + '</div>';
+      $('#plNext').disabled = false;
+      $('#plNext').textContent = plq.i === plq.qs.length-1 ? 'Lihat Hasil 🎯' : 'Lanjut →';
+    });
+    opts.appendChild(b);
+  });
+  $('#plQuit').addEventListener('click', async () => { if (await askConfirm('Keluar tes?','Progres tes ini akan hilang.','Keluar')) { plq = null; nav('home'); } });
+  $('#plNext').addEventListener('click', () => {
+    if (plq.i < plq.qs.length-1) { plq.i++; renderPlQ(v); }
+    else { plq.i++; renderPlResult(v); }
+  });
+}
+function renderPlResult(v){
+  const qs = plq.qs, ans = plq.answers;
+  const perSec = {};
+  qs.forEach((q,i) => { (perSec[q.section] = perSec[q.section] || []).push(ans[i] ? 1 : 0); });
+  const pct = {}; let sum = 0, cnt = 0;
+  Object.entries(perSec).forEach(([k,arr]) => { pct[k] = Math.round(arr.reduce((a,b) => a+b,0)/arr.length*100); sum += pct[k]; cnt++; });
+  const avgPct = Math.round(sum/cnt);
+  const level = avgPct >= 87 ? 'C1' : avgPct >= 70 ? 'B2' : avgPct >= 50 ? 'B1' : avgPct >= 30 ? 'A2' : 'A1';
+  const map = { Grammar:'Grammar', Vocabulary:'Vocabulary', Listening:'Listening', Reading:'Reading', Speaking:'Speaking' };
+  patchState(s => { Object.entries(pct).forEach(([k,val]) => { if (map[k]) s.progress[map[k]] = val; }); }); // placement = baseline, bukan blend
+  const correct = ans.filter(Boolean).length;
+  patchState(s => {
+    s.placement = { date:new Date().toISOString(), correct, total:qs.length, perSection:pct, level };
+    s.profile.level = level;
+    s.roadmap = null; // roadmap lama tidak lagi sesuai level baru
+  });
+  plq = null;
+  awardXP(50, 'menyelesaikan placement test');
+  v.innerHTML =
+  '<h2 class="sec-title">🎯 Hasil Placement</h2>' +
+  '<div class="card scorebox"><b>' + level + '</b><span style="color:var(--muted)">' + CEFR_DESC[level] + '</span></div>' +
+  '<div class="card">' + Object.entries(pct).map(([k,val]) =>
+    '<div class="sb"><div class="top"><span>' + k + '</span><span>' + val + '%</span></div><div class="track"><i style="width:' + val + '%;background:' + (SKILL_HEX[k]||'var(--primary)') + '"></i></div></div>').join('') +
+  '<p class="hint">Skor tiap skill langsung tercatat di dashboard & radar chart.</p></div>' +
+  '<div class="row"><button class="btn btn-primary grow" id="plRoadmap">🗺️ Buat Roadmap 90 Hari Sekarang</button>' +
+  '<button class="btn btn-ghost" data-nav="home">Home</button></div>';
+  $('#plRoadmap').addEventListener('click', e => withLoading(e.currentTarget, async () => { await ensureRoadmap(true); nav('roadmap'); }, 'AI menyusun 90 hari…').catch(toastErr));
+}
+
+/* ================================================================
+   ROADMAP 90 HARI (digenerate AI nyata, 30 hari per panggilan)
+   ================================================================ */
+async function ensureRoadmap(force = false){
+  if (state.roadmap && !force) return;
+  const lv = state.profile.level || 'B1';
+  const target = state.profile.targetToefl || 100;
+  state.roadmap = { days:[], tip:'', generatedAt:new Date().toISOString() };
+  const phases = [[1,30,'Fondasi'],[31,60,'Akademik'],[61,90,'Simulasi TOEFL']];
+  for (const [from,to,phase] of phases) {
+    const data = await aiJSON(
+      'You are a curriculum planner for English learning (TOEFL/IELTS prep for Indonesian students).',
+      `Learner level: ${lv}. Target TOEFL iBT: ${target}. Create learning plan for days ${from}-${to} (phase: ${phase}).
+Phase descriptions: Fondasi=grammar/vocab/core skills daily practice; Akademik=academic reading/listening/essay/mini-simulations; Simulasi TOEFL=full-section drills with timing and full simulations.
+Schema: {"days":[{"day":${from},"focus":"short theme","tasks":[{"skill":"Grammar|Vocabulary|Listening|Reading|Speaking|Writing|TOEFL","title":"specific activity","minutes":30}]}],"tip":"one short motivational tip for this phase"}
+Rules: exactly ${to-from+1} objects, day increments from ${from} to ${to}; 3-5 tasks per day; titles concrete and varied (do not repeat the same title twice in the phase).`,
+      { temperature:0.8, maxTokens:6000 });
+    const days = (data.days || []).filter(d => d && Array.isArray(d.tasks) && d.tasks.length)
+      .map(d => ({ day:+d.day, focus:String(d.focus||phase), tasks:d.tasks.filter(t => t && t.title).map(t => ({
+        skill:String(t.skill||'Grammar'), title:String(t.title), minutes:+t.minutes||30, done:false })) }));
+    days.sort((a,b) => a.day-b.day);
+    days.forEach(d => { if (d.day >= from && d.day <= to) state.roadmap.days.push(d); });
+    state.roadmap.tip = String(data.tip || '');
+    // pastikan tidak ada hari bolong
+    for (let d = from; d <= to; d++) {
+      if (!state.roadmap.days.some(x => x.day === d)) state.roadmap.days.push({ day:d, focus:phase, tasks:[{ skill:'Vocabulary', title:'Review vocabulary (spaced repetition)', minutes:20, done:false }] });
+    }
+    saveState();
+  }
+  state.roadmap.days.sort((a,b) => a.day-b.day);
+  saveState();
+}
+VIEWS.roadmap = v => {
+  if (!state.settings.apiKey) { viewNoKey(v, 'Roadmap 90 Hari'); return; }
+  if (!state.roadmap) {
+    v.innerHTML = '<h2 class="sec-title">🗺️ Roadmap 90 Hari</h2><p class="sec-sub">AI akan menyusun rencana 90 hari personal berdasarkan level <b>' + (state.profile.level||'—') + '</b> dan target TOEFL-mu.</p>' +
+    '<button class="btn btn-primary btn-block" id="rmGen">🤖 Generate Roadmap via AI</button><p class="hint" style="text-align:center">3 panggilan AI (30 hari × 3 fase) — ± 30-60 detik.</p><div id="rmErr"></div>';
+    $('#rmGen').addEventListener('click', e => withLoading(e.currentTarget, async () => { await ensureRoadmap(true); }, 'Menyusun 90 hari…')
+      .then(() => render())
+      .catch(er => { $('#rmErr').innerHTML = '<div class="diff" style="border-left-color:var(--danger)"><div class="why">⚠️ ' + esc(er.message) + '</div></div>'; }));
+    return;
+  }
+  const days = state.roadmap.days;
+  const doneAll = day => day.tasks.every(t => t.done);
+  let cur = days.find(d => !doneAll(d)) || days[days.length-1];
+  const completed = days.filter(doneAll).length;
+  v.innerHTML =
+  '<div class="row between"><h2 class="sec-title">🗺️ Roadmap 90 Hari</h2>' +
+  '<button class="btn btn-ghost btn-sm" id="rmRegen">↻ Regenerate</button></div>' +
+  '<p class="sec-sub">' + completed + '/90 hari selesai · dibuat ' + fmtDate(state.roadmap.generatedAt.slice(0,10)) + (state.roadmap.tip ? ' · 💡 ' + esc(state.roadmap.tip) : '') + '</p>' +
+  '<div class="card card-tight"><div class="row"><span class="rd-day" style="font-family:Poppins;font-weight:700;color:var(--primary);min-width:70px" id="rmNum">Hari ' + cur.day + '</span>' +
+  '<input type="range" id="rmSlider" min="1" max="90" value="' + cur.day + '" style="flex:1;accent-color:var(--primary)" aria-label="Pilih hari"></div></div>' +
+  '<div id="rmDay"></div>';
+  const drawDay = dayObj => {
+    const phase = dayObj.day <= 30 ? 'Fondasi' : dayObj.day <= 60 ? 'Akademik' : 'Simulasi';
+    const allDone = doneAll(dayObj);
+    $('#rmNum').textContent = 'Hari ' + dayObj.day;
+    $('#rmDay').innerHTML =
+    '<div class="card"><div class="row between"><h3 style="font-size:1rem">' + esc(dayObj.focus) + '</h3>' +
+    '<span class="pill ' + (allDone ? 'green' : 'blue') + '">' + (allDone ? '✅ Selesai' : phase) + '</span></div>' +
+    dayObj.tasks.map((t,i) => {
+      const key = dayObj.day + '_' + i;
+      return '<div class="row between" style="padding:10px 12px;border:1px solid var(--border);border-radius:12px;margin-bottom:8px;background:var(--surface-2)">' +
+      '<label style="display:flex;gap:9px;align-items:flex-start;font-size:.9rem;flex:1;cursor:pointer"><input type="checkbox" data-tk="' + key + '" ' + (t.done ? 'checked' : '') + ' style="margin-top:3px;accent-color:var(--primary)">' +
+      '<span style="' + (t.done ? 'text-decoration:line-through;color:var(--muted)' : '') + '"><span class="pill ' + (SKILL_HEX[t.skill] ? 'gray' : 'gray') + '" style="margin-right:6px">' + esc(t.skill) + '</span>' + esc(t.title) + '</span></label>' +
+      '<span style="font-size:.78rem;color:var(--muted);white-space:nowrap">' + t.minutes + ' mnt</span></div>';
+    }).join('') +
+    (allDone ? '<span class="pill green">🎁 XP hari ini sudah diambil</span>' : '<p class="hint">Centang semua aktivitas untuk mengambil +25 XP.</p>') + '</div>';
+    $$('#rmDay [data-tk]').forEach(cb => cb.addEventListener('change', () => {
+      const [d,i] = cb.dataset.tk.split('_').map(Number);
+      const dd = state.roadmap.days.find(x => x.day === d);
+      dd.tasks[i].done = cb.checked;
+      saveState();
+      if (doneAll(dd)) { awardXP(25, 'Roadmap hari ' + d + ' selesai'); }
+      drawDay(dd);
+    }));
+  };
+  drawDay(cur);
+  $('#rmSlider').addEventListener('input', e => drawDay(days.find(d => d.day === +e.target.value) || cur));
+  $('#rmRegen').addEventListener('click', async () => {
+    if (!await askConfirm('Regenerate roadmap?', 'AI akan menyusun ulang 90 hari dari awal (progres centang hari terhapus).', 'Ya, regenerate')) return;
+    patchState(s => { s.roadmap = null; });
+    render();
+    const btn = $('#rmGen');
+    if (btn) withLoading(btn, async () => { await ensureRoadmap(true); }, 'Menyusun 90 hari…').then(() => render()).catch(toastErr);
+  });
+};
+
+/* ================================================================
+   VIEW: MORE (menu lain)
+   ================================================================ */
+VIEWS.more = v => {
+  v.innerHTML =
+  '<h2 class="sec-title">Menu</h2><p class="sec-sub">Semua fitur Scholar English AI</p>' +
+  menuCard('🎓','var(--secondary-soft)','AI Tutor','Chat dengan dosen virtual — grammar, soal, wawancara','tutor') +
+  menuCard('⏱️','var(--violet-soft)','Simulasi TOEFL','Listening · Structure · Reading, bertimer, skor iBT','toefl') +
+  menuCard('🔥','var(--accent-soft)','Daily Challenge','Misi harian campuran 5 skill','challenge') +
+  menuCard('🧭','var(--primary-soft)','Placement Test (ulang)','Tes ulang untuk update level & roadmap','placement') +
+  menuCard('🗺️','var(--primary-soft)','Roadmap 90 Hari','Rencana personal harian','roadmap') +
+  menuCard('👤','var(--surface-3)','Profil & Achievements','Statistik, histori, badge, target','profile') +
+  menuCard('⚙️','var(--surface-3)','Pengaturan','API key, TTS/STT, tema, data','settings') +
+  '<div class="card card-tight" style="margin-top:16px"><h3 style="font-size:.95rem">Tentang</h3>' +
+  '<p style="font-size:.82rem;color:var(--muted)">Scholar English AI — satu file HTML, semua fitur berjalan online via API AI milikmu (OpenAI · Gemini · Groq · OpenRouter). Data tersimpan lokal di browser + sinkron cloud opsional via Supabase.</p></div>';
+};
+/* ================================================================
+   NAV bersih-bersih timer saat pindah view
+   ================================================================ */
+const _navOrig = nav;
+nav = function(r, arg){
+  if (window.__simCleanup) { window.__simCleanup(); window.__simCleanup = null; }
+  if (window.__challengeCleanup) { window.__challengeCleanup(); window.__challengeCleanup = null; }
+  _navOrig(r, arg);
+};
+
+/* ================================================================
+   VIEW: SIMULASI TOEFL (3 section bertimer, soal AI nyata)
+   ================================================================ */
+let sim = null;
+const TOEFL_SECTIONS = [
+  { id:'listening', name:'Listening', minutes:10, gen: genSimListening },
+  { id:'structure', name:'Structure & Written Expression', minutes:10, gen: genSimStructure },
+  { id:'reading',   name:'Reading Comprehension', minutes:18, gen: genSimReading },
+];
+async function genSimListening(){
+  const data = await aiJSON('You create TOEFL iBT/PBT listening sections.',
+    `Create a TOEFL Listening section: 2 short conversations (3 questions each) + 1 academic talk (4 questions) = 10 questions total.
+Schema: {"items":[{"title":"Conversation 1 — topic","audio":"complete dialogue script, Speaker A:/Speaker B: lines, natural spoken English","questions":[{"stem":"...","options":["a","b","c","d"],"answer":0,"expl":"Indonesian explanation"}]}]}
+Rules: exactly 3 items; questions 3,3,4; options exactly 4; answer 0-3; audio must be long enough to justify the questions (conversations 6-10 exchanges, talk 12-18 sentences).`,
+    { temperature:0.85, maxTokens:5000 });
+  const items = (data.items||[]).filter(it => it && it.audio && Array.isArray(it.questions));
+  if (items.length < 3) throw new Error('Item listening tidak lengkap. Coba lagi.');
+  return { items };
+}
+async function genSimStructure(){
+  const lv = state.profile.level || 'B1';
+  const data = await aiJSON('You create TOEFL structure & written expression questions.',
+    `Create 15 structure questions (sentence with blank "___", choose the correct option) for a ${lv} learner. Mix: tenses, subject-verb agreement, clause, parallelism, preposition, word order, word form.
+Schema: {"questions":[{"stem":"...___...","options":["a","b","c","d"],"answer":0,"expl":"Indonesian explanation"}]}
+Options exactly 4; answer 0-3.`,
+    { temperature:0.9, maxTokens:4000 });
+  const qs = (data.questions||[]).filter(q => q && Array.isArray(q.options) && q.options.length === 4);
+  if (qs.length < 8) throw new Error('Soal structure tidak lengkap. Coba lagi.');
+  return { questions:qs };
+}
+async function genSimReading(){
+  const data = await aiJSON('You create TOEFL reading comprehension sections.',
+    `Create an academic reading passage (380-450 words, university level topic like science/technology/history) + 10 comprehension questions (main idea, detail, vocabulary-in-context, inference, reference).
+Schema: {"passage":"...","questions":[{"stem":"...","options":["a","b","c","d"],"answer":0,"expl":"Indonesian explanation"}]}`,
+    { temperature:0.8, maxTokens:6000 });
+  if (!data.passage || (data.questions||[]).length < 6) throw new Error('Passage reading tidak lengkap. Coba lagi.');
+  return { passage:data.passage, questions:data.questions };
+}
+VIEWS.toefl = v => {
+  if (window.__simCleanup) { window.__simCleanup(); window.__simCleanup = null; }
+  if (sim && sim.phase === 'gen') {
+    v.innerHTML = '<h2 class="sec-title">⏱️ Simulasi TOEFL</h2><div class="card"><div class="loading"><span class="spin"></span> AI menyusun soal section <b>' + esc(TOEFL_SECTIONS[sim.sec].name) + '</b>… jangan tutup halaman.</div></div>';
+    return;
+  }
+  if (sim && sim.phase === 'test') return renderSimTest(v);
+  if (sim && sim.phase === 'result') return renderSimResult(v);
+  if (!state.settings.apiKey) { viewNoKey(v, 'Simulasi TOEFL'); return; }
+  const hist = state.practice.sims.slice().reverse();
+  const best = hist.length ? Math.max(...hist.map(h => h.ibt)) : null;
+  const avg = Math.round(SKILLS.reduce((a,k) => a + (state.progress[k]||0), 0) / SKILLS.length);
+  v.innerHTML =
+  '<h2 class="sec-title">⏱️ Simulasi TOEFL</h2>' +
+  '<p class="sec-sub">Soal digenerate AI sesuai level-mu, dengan <b>timer asli</b>: Listening 10 mnt · Structure 10 mnt · Reading 18 mnt. Audio listening diputar via TTS.</p>' +
+  '<div class="card"><div class="row between"><b>Alur simulasi</b><span class="pill blue">3 section · ± 38 menit</span></div>' +
+  '<p style="font-size:.86rem;color:var(--muted)">1️⃣ Listening (audio + 10 soal) → 2️⃣ Structure (15 soal) → 3️⃣ Reading (1 passage + 10 soal). Timer per section berjalan otomatis; waktu habis = section dikumpulkan.</p>' +
+  '<div class="row" style="margin-top:10px">' +
+  '<span class="stat-mini grow"><b>' + (best ?? '—') + '</b><span>iBT terbaik</span></span>' +
+  '<span class="stat-mini grow"><b>' + Math.round(avg*1.2) + '</b><span>prediksi saat ini</span></span>' +
+  '<span class="stat-mini grow"><b>' + hist.length + '</b><span>kali sim</span></span></div>' +
+  '<button class="btn btn-primary btn-block" id="simStart" style="margin-top:12px">🚀 Mulai Simulasi</button></div>' +
+  (hist.length ? '<div class="card"><h3 style="font-size:.98rem">Histori</h3>' + hist.slice(0,8).map(h =>
+    '<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--border)"><span style="font-size:.85rem">' + fmtDate(h.date.slice(0,10)) + '</span>' +
+    '<span class="row" style="gap:6px"><span class="pill violet">L ' + h.L + '%</span><span class="pill amber">S ' + h.S + '%</span><span class="pill teal">R ' + h.R + '%</span>' +
+    '<b style="color:var(--primary)">' + h.ibt + ' iBT</b></span></div>').join('') + '</div>' : '');
+  $('#simStart').addEventListener('click', async e => {
+    if (!await askConfirm('Mulai simulasi TOEFL?', 'Timer akan berjalan begitu section pertama selesai digenerate. Jangan tutup halaman selama simulasi.', 'Mulai')) return;
+    sim = { phase:'gen', sec:0, data:null, answers:[], timeLeft:0 };
+    simStartSection();
+  });
+};
+async function simStartSection(){
+  const sec = TOEFL_SECTIONS[sim.sec];
+  sim.phase = 'gen';
+  sim.data = null; sim.answers = [];
+  render();
+  try { sim.data = await sec.gen(); }
+  catch (er) { sim = null; toastErr(er); render(); return; }
+  sim.phase = 'test';
+  sim.timeLeft = sec.minutes * 60;
+  sim.answers = new Array(simCount()).fill(null);
+  const t = setInterval(() => {
+    if (!sim || sim.phase !== 'test') { clearInterval(t); return; }
+    sim.timeLeft--;
+    const el = $('#simTimer');
+    if (el) { el.textContent = fmtClock(sim.timeLeft); if (sim.timeLeft <= 60) el.classList.add('low'); }
+    if (sim.timeLeft <= 0) { clearInterval(t); finishSection(true); }
+  }, 1000);
+  window.__simCleanup = () => clearInterval(t);
+  render();
+}
+function simCount(){
+  const sec = TOEFL_SECTIONS[sim.sec].id;
+  if (sec === 'listening') return sim.data.items.reduce((a,it) => a + it.questions.length, 0);
+  if (sec === 'structure') return sim.data.questions.length;
+  return sim.data.questions.length;
+}
+const fmtClock = s => String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
+function renderSimTest(v){
+  const sec = TOEFL_SECTIONS[sim.sec];
+  const secId = sec.id;
+  let html =
+  '<div class="row between" style="position:sticky;top:64px;z-index:40;background:var(--bg);padding:6px 0">' +
+  '<h2 class="sec-title" style="font-size:1.05rem">' + (sim.sec+1) + '/3 · ' + esc(sec.name) + '</h2>' +
+  '<span class="timerpill" id="simTimer">⏱ ' + fmtClock(sim.timeLeft) + '</span></div>';
+  if (secId === 'listening') {
+    let qi = 0;
+    html += sim.data.items.map((it, ii) => {
+      const start = qi; qi += it.questions.length;
+      return '<div class="card"><div class="row between"><b style="font-size:.95rem">' + esc(it.title) + '</b>' +
+      '<button class="btn btn-teal btn-sm" data-play="' + ii + '">🔊 Putar audio</button></div>' +
+      '<audio id="simAud' + ii + '" style="display:none"></audio>' +
+      it.questions.map((q,k) => simQHTML(start+k, q, true)).join('') + '</div>';
+    }).join('');
+  } else if (secId === 'structure') {
+    html += '<div class="card">' + sim.data.questions.map((q,k) => simQHTML(k, q, false)).join('') + '</div>';
+  } else {
+    html += '<div class="card"><h3 style="font-size:.95rem">📖 Passage</h3><div class="passage" style="max-height:300px">' + esc(sim.data.passage).replace(/\n/g,'<br>') + '</div></div>' +
+    '<div class="card">' + sim.data.questions.map((q,k) => simQHTML(k, q, false)).join('') + '</div>';
+  }
+  const answered = sim.answers.filter(a => a !== null).length;
+  html += '<div class="row between" style="margin:10px 0 40px"><span style="font-size:.85rem;color:var(--muted)" id="simAnsCount">Terjawab ' + answered + '/' + sim.answers.length + '</span>' +
+  '<button class="btn btn-primary" id="simSubmit">Kumpulkan Section ▶</button></div>';
+  v.innerHTML = html;
+  $$('[data-play]').forEach(b => b.addEventListener('click', () => {
+    const it = sim.data.items[+b.dataset.play];
+    withLoading(b, () => ttsSpeak(it.audio), 'Memutar…').catch(toastErr);
+  }));
+  $$('[data-qo]').forEach(b => b.addEventListener('click', () => {
+    const [qi, oi] = b.dataset.qo.split('_').map(Number);
+    sim.answers[qi] = oi;
+    $$('[data-qo^="' + qi + '_"]').forEach(x => x.style.borderColor = 'var(--border)');
+    b.style.borderColor = 'var(--primary)';
+    const el = $('#simAnsCount');
+    if (el) el.textContent = 'Terjawab ' + sim.answers.filter(a => a !== null).length + '/' + sim.answers.length;
+  }));
+  $('#simSubmit').addEventListener('click', () => {
+    const un = sim.answers.filter(a => a === null).length;
+    if (un > 0 && !window.confirm(un + ' soal belum dijawab. Kumpulkan sekarang?')) return;
+    if (window.__simCleanup) { window.__simCleanup(); window.__simCleanup = null; }
+    finishSection(false);
+  });
+}
+function simQHTML(qi, q, withNum){
+  return '<div style="margin:14px 0">' +
+  (withNum ? '<div style="font-size:.78rem;color:var(--muted);font-weight:700">Soal ' + (qi+1) + '</div>' : '') +
+  '<p style="font-size:.93rem;font-weight:600;margin:4px 0 8px">' + esc(q.stem).replace(/\n/g,'<br>') + '</p>' +
+  q.options.map((o,oi) => '<button class="qopt" style="padding:9px 13px;margin-bottom:7px" data-qo="' + qi + '_' + oi + '">' +
+    '<b>' + String.fromCharCode(65+oi) + '.</b> ' + esc(o) + '</button>').join('') + '</div>';
+}
+function finishSection(auto){
+  const sec = TOEFL_SECTIONS[sim.sec];
+  const secId = sec.id;
+  let correct = 0, total = 0;
+  const gradeAll = (arr, ans) => { ans.forEach((a,i) => { if (a === arr[i].answer) correct++; }); total += ans.length; };
+  if (secId === 'listening') { let qi = 0; sim.data.items.forEach(it => { const arr = it.questions.map(q => ({ answer:q.answer })); arr.forEach((q,k) => { if (sim.answers[qi+k] === it.questions[k].answer) correct++; }); total += arr.length; qi += arr.length; }); }
+  else if (secId === 'structure') gradeAll(sim.data.questions, sim.answers);
+  else gradeAll(sim.data.questions, sim.answers);
+  const pct = total ? Math.round(correct/total*100) : 0;
+  sim.results = sim.results || {};
+  sim.results[secId] = { pct, correct, total };
+  if (secId === 'listening') updateSkill('Listening', pct);
+  if (secId === 'structure') updateSkill('Grammar', pct);
+  if (secId === 'reading') updateSkill('Reading', pct);
+  sim.sec++;
+  if (sim.sec < TOEFL_SECTIONS.length) {
+    toast((auto ? '⏰ Waktu habis — ' : '✅ ') + sec.name + ' terskor ' + pct + '%. Lanjut section berikutnya…', auto ? 'warn' : 'ok', 5000);
+    simStartSection();
+  } else {
+    sim.phase = 'result';
+    const L = sim.results.listening.pct, S = sim.results.structure.pct, R = sim.results.reading.pct;
+    const ibt = Math.round((L + S + R) / 3 * 1.2);
+    sim.final = { ibt, L, S, R, date:new Date().toISOString() };
+    patchState(s => { s.practice.sims.push(sim.final); });
+    stopTTS();
+    awardXP(100, 'menyelesaikan simulasi TOEFL');
+    render();
+  }
+}
+function renderSimResult(v){
+  const f = sim.final;
+  const target = state.profile.targetToefl || 100;
+  const ibtTarget = Math.round(target * 0.833);
+  v.innerHTML =
+  '<h2 class="sec-title">🏁 Hasil Simulasi TOEFL</h2>' +
+  '<div class="card scorebox"><b>' + f.ibt + '</b><span style="color:var(--muted)">prediksi TOEFL iBT · target-mu ' + target + ' (≈' + ibtTarget + ')</span>' +
+  '<div style="margin-top:8px">' + (f.ibt >= ibtTarget ? '<span class="pill green">🎉 Target tercapai!</span>' : '<span class="pill red">Gap ' + (ibtTarget - f.ibt) + ' poin — lanjutkan roadmap</span>') + '</div></div>' +
+  '<div class="card">' +
+  simSectionRow('Listening', f.L) + simSectionRow('Structure (Grammar)', f.S) + simSectionRow('Reading', f.R) +
+  '<p class="hint">Skor section otomatis memperbarui radar skill-mu.</p></div>' +
+  '<div class="row"><button class="btn btn-primary grow" data-nav="roadmap">Lanjutkan Roadmap 🗺️</button>' +
+  '<button class="btn btn-ghost" id="simAgain">🔁 Sim lagi</button></div>';
+  $('#simAgain').addEventListener('click', () => { sim = null; render(); });
+}
+const simSectionRow = (name, pct) =>
+  '<div class="sb"><div class="top"><span>' + name + '</span><span>' + pct + '%</span></div><div class="track"><i style="width:' + pct + '%;background:var(--primary)"></i></div></div>';
+
+/* ================================================================
+   VIEW: DAILY CHALLENGE (misi harian campuran, AI nyata)
+   ================================================================ */
+let chal = null;
+VIEWS.challenge = v => {
+  if (window.__challengeCleanup) { window.__challengeCleanup(); window.__challengeCleanup = null; }
+  if (chal && chal.step === 'quiz') return renderChalQ(v);
+  if (chal && chal.step === 'speak') return renderChalSpeak(v);
+  if (chal && chal.step === 'done') return renderChalDone(v);
+  if (!state.settings.apiKey) { viewNoKey(v, 'Daily Challenge'); return; }
+  const doneToday = state.practice.challenges.find(c => c.date.slice(0,10) === todayKey());
+  v.innerHTML =
+  '<h2 class="sec-title">🔥 Daily Challenge</h2>' +
+  '<p class="sec-sub">Misi harian campuran: <b>5 soal cepat</b> (vocab, grammar, listening) + <b>1 speaking micro-task</b>. Selesaikan untuk XP & jaga streak.</p>' +
+  (doneToday ? '<div class="card scorebox"><b>' + doneToday.score + '%</b><span style="color:var(--muted)">Selesai hari ini (' + fmtDate(doneToday.date.slice(0,10)) + ') · +' + doneToday.xp + ' XP</span></div>' +
+  '<p class="hint" style="text-align:center">Kembali besok untuk challenge baru & lanjutkan streak 🔥</p>' +
+  '<button class="btn btn-ghost btn-block" id="chAgain">↻ Ulangi tanpa XP (latihan tambahan)</button>' :
+  '<button class="btn btn-primary btn-block" id="chGen">🤖 Generate Misi Hari Ini</button>' +
+  '<p class="hint" style="text-align:center;margin-top:8px">1 panggilan AI · ± 5 menit latihan</p>') +
+  '<div id="chErr"></div>';
+  const start = () => withLoading($('#chGen') || $('#chAgain'), async () => {
+    const lv = state.profile.level || 'B1';
+    const data = await aiJSON('You create daily mixed practice for Indonesian English learners.',
+      `Level: ${lv}. Create today's daily challenge.
+Schema: {"items":[{"section":"Vocabulary|Grammar|Listening","stem":"...","audio":"only Listening: text to be read aloud, else empty","options":["a","b","c","d"],"answer":0,"expl":"Indonesian explanation"}],"speak_prompt":"a short speaking task prompt (2-3 sentences max, e.g. 'Describe your study plan for this month.')"}
+Rules: exactly 5 items — 2 Vocabulary, 2 Grammar, 1 Listening; options exactly 4; answer 0-3.`,
+      { temperature:0.95, maxTokens:2500 });
+    const items = (data.items||[]).filter(q => q && Array.isArray(q.options));
+    if (items.length < 4) throw new Error('Misi tidak lengkap, coba lagi.');
+    chal = { step:'quiz', items, i:0, correct:0, speak: String(data.speak_prompt||'Describe your plan to improve your English this month.'), transcript:'', repeat: !!doneToday };
+    render();
+  }, 'Menyusun misi…').catch(er => { $('#chErr').innerHTML = '<div class="diff" style="border-left-color:var(--danger)"><div class="why">⚠️ ' + esc(er.message) + '</div></div>'; });
+  $('#chGen') && $('#chGen').addEventListener('click', start);
+  $('#chAgain') && $('#chAgain').addEventListener('click', start);
+};
+function renderChalQ(v){
+  const q = chal.items[chal.i];
+  const isListening = q.section === 'Listening' && q.audio;
+  v.innerHTML =
+  '<h2 class="sec-title">🔥 Daily Challenge</h2>' +
+  '<div class="qbar"><div class="track"><i style="width:' + ((chal.i+1)/(chal.items.length+1)*100) + '%"></i></div><span class="n">' + (chal.i+1) + '/' + (chal.items.length+1) + '</span></div>' +
+  '<span class="pill blue">' + esc(q.section) + '</span>' +
+  (isListening ? '<div class="row" style="margin-top:10px"><button class="btn btn-teal btn-sm" id="chAudio">🔊 Putar audio</button><span style="font-size:.78rem;color:var(--muted)">boleh diputar 2×</span></div>' : '') +
+  '<div class="card"><p class="qprompt">' + esc(q.stem).replace(/\n/g,'<br>') + '</p><div id="chOpts"></div><div id="chExpl"></div>' +
+  '<div class="row between" style="margin-top:10px"><span></span><button class="btn btn-primary btn-sm" id="chNext" disabled>' + (chal.i === chal.items.length-1 ? 'Lanjut ke Speaking 🎙️' : 'Lanjut →') + '</button></div></div>';
+  if (isListening) $('#chAudio').addEventListener('click', e => withLoading(e.currentTarget, () => ttsSpeak(q.audio), 'Memutar…').catch(toastErr));
+  q.options.forEach((opt,i) => {
+    const b = document.createElement('button');
+    b.className = 'qopt';
+    b.innerHTML = '<b>' + String.fromCharCode(65+i) + '.</b> ' + esc(opt);
+    b.addEventListener('click', () => {
+      [...$('#chOpts').children].forEach((x,j) => { x.disabled = true; if (j === q.answer) x.classList.add('correct'); else if (j === i) x.classList.add('wrong'); });
+      if (i === q.answer) chal.correct++;
+      $('#chExpl').innerHTML = '<div class="expl">' + (i === q.answer ? '✅ Benar. ' : '❌ Salah. ') + esc(q.expl||'') + '</div>';
+      $('#chNext').disabled = false;
+    });
+    $('#chOpts').appendChild(b);
+  });
+  $('#chNext').addEventListener('click', () => {
+    if (chal.i < chal.items.length-1) { chal.i++; renderChalQ(v); }
+    else { chal.step = 'speak'; render(); }
+  });
+}
+function renderChalSpeak(v){
+  v.innerHTML =
+  '<h2 class="sec-title">🔥 Daily Challenge — Speaking</h2>' +
+  '<div class="qbar"><div class="track"><i style="width:100%"></i></div><span class="n">5/5</span></div>' +
+  '<div class="card"><p class="qprompt">🎙️ ' + esc(chal.speak) + '</p>' +
+  '<p class="hint">Bicara bahasa Inggris 20-40 detik. Tekan rekam, jawab, lalu stop. Bisa juga ketik jawabanmu.</p>' +
+  '<div class="row" style="margin:10px 0"><button class="btn btn-danger" id="chRec">🎙️ Mulai Rekam</button>' +
+  '<span id="chRecSt" style="font-size:.83rem;color:var(--muted)"></span></div>' +
+  '<textarea class="textarea" id="chTrans" placeholder="Transkrip muncul di sini (bisa kamu koreksi) atau ketik jawabanmu langsung…"></textarea>' +
+  '<div class="row" style="margin-top:10px"><button class="btn btn-primary grow" id="chGrade">✅ Kumpulkan &amp; Nilai via AI</button></div>' +
+  '<div id="chSpeakErr"></div></div>';
+  let recorderCtl = null;
+  $('#chRec').addEventListener('click', async e => {
+    if (recorderCtl) { recorderCtl.stop(); recorderCtl = null; return; }
+    const btn = e.currentTarget;
+    try {
+      recorderCtl = { stop:() => {} };
+      const text = await sttOnce('en-US', { maxSeconds:45, onStatus: st => {
+        if (st.state === 'listening') { btn.innerHTML = '⏹ Stop Rekam'; $('#chRecSt').innerHTML = '<kbd class="rec">● LIVE</kbd> mendengarkan…'; recorderCtl.stop = st.stop; }
+        else if (st.state === 'recording') { btn.innerHTML = '⏹ Stop Rekam'; $('#chRecSt').textContent = 'merekam (Whisper)…'; recorderCtl.stop = st.stop; }
+        else if (st.state === 'transcribing') $('#chRecSt').textContent = 'mentranskripsi…';
+        else if (st.state === 'partial' && st.text) $('#chTrans').value = st.text;
+      }});
+      if (text) $('#chTrans').value = text;
+      $('#chRecSt').textContent = '✅ selesai direkam';
+    } catch (er) { $('#chSpeakErr').innerHTML = '<div class="diff" style="border-left-color:var(--danger)"><div class="why">⚠️ ' + esc(er.message) + '</div></div>'; }
+    recorderCtl = null; btn.innerHTML = '🎙️ Rekam Ulang';
+  });
+  $('#chGrade').addEventListener('click', e => withLoading(e.currentTarget, async () => {
+    const transcript = $('#chTrans').value.trim();
+    if (transcript.length < 5) { toast('Jawaban masih kosong/terlalu pendek', 'warn'); throw new Error('skip'); }
+    const data = await aiJSON('You evaluate spoken English of Indonesian learners.',
+      `Speaking task: "${chal.speak}"\nTranscript: "${transcript}"\nSchema: {"score":0,"fluency":"...","grammar_note":"...","tip":"..."} — score 0-100 (content relevance + grammar + vocabulary). Notes in Indonesian, short.`,
+      { temperature:0.4, maxTokens:700 });
+    const score = clamp(Math.round(+data.score||60), 0, 100);
+    chal.transcript = transcript; chal.speakEval = data; chal.score = score;
+    chal.step = 'done';
+    if (!chal.repeat) {
+      const xp = 20 + Math.round(score/5);
+      chal.xp = xp;
+      const correct = chal.correct, totalQ = chal.items.length;
+      patchState(s => { s.practice.challenges.push({ date:new Date().toISOString(), score, xp, correct, totalQ }); });
+      updateSkill('Speaking', score);
+      updateSkill('Grammar', Math.round(chal.correct/chal.items.length*100));
+      awardXP(xp, 'Daily Challenge');
+    } else { chal.xp = 0; }
+    render();
+  }, 'AI menilai…').catch(er => { if (er.message !== 'skip') $('#chSpeakErr').innerHTML = '<div class="diff" style="border-left-color:var(--danger)"><div class="why">⚠️ ' + esc(er.message) + '</div></div>'; }));
+}
+function renderChalDone(v){
+  const ev = chal.speakEval || {};
+  v.innerHTML =
+  '<h2 class="sec-title">🎉 Challenge Selesai!</h2>' +
+  '<div class="card scorebox"><b>' + chal.score + '</b><span style="color:var(--muted)">skor speaking · ' + chal.correct + '/' + chal.items.length + ' soal benar' + (chal.xp ? ' · +' + chal.xp + ' XP' : '') + '</span></div>' +
+  '<div class="card"><h3 style="font-size:.98rem">📝 Umpan balik AI</h3>' +
+  '<p style="font-size:.9rem"><b>Fluency:</b> ' + esc(ev.fluency||'-') + '</p>' +
+  '<p style="font-size:.9rem"><b>Grammar:</b> ' + esc(ev.grammar_note||'-') + '</p>' +
+  '<p style="font-size:.9rem"><b>Tips:</b> ' + esc(ev.tip||'-') + '</p>' +
+  '<div class="expl" style="margin-top:8px"><b>Transkrip:</b> ' + esc(chal.transcript) + '</div></div>' +
+  '<div class="row"><button class="btn btn-primary grow" data-nav="home">🏠 Home</button><button class="btn btn-ghost" id="chNew">🔁 Challenge lagi</button></div>';
+  $('#chNew').addEventListener('click', () => { chal = null; render(); });
+}
+/* ================================================================
+   VIEW: BELAJAR — Reading & Listening Practice
+   ================================================================ */
+let learnTab = 'reading';
+let readingEx = null, listeningEx = null;
+VIEWS.learn = v => {
+  v.innerHTML =
+  '<div class="seg" style="margin-bottom:14px">' +
+  '<button id="ltRead" class="' + (learnTab==='reading'?'on':'') + '">📖 Reading</button>' +
+  '<button id="ltListen" class="' + (learnTab==='listening'?'on':'') + '">🎧 Listening</button></div>' +
+  '<div id="learnBody"></div>';
+  $('#ltRead').addEventListener('click', () => { learnTab='reading'; render(); });
+  $('#ltListen').addEventListener('click', () => { learnTab='listening'; render(); });
+  learnTab === 'reading' ? renderReading($('#learnBody')) : renderListening($('#learnBody'));
+};
+const READING_TOPICS = ['Science','Technology','Education','Business','Environment'];
+function practiceHistory(arr){
+  if (!arr.length) return '';
+  return '<div class="row" style="margin:2px 0 10px;gap:6px">' + arr.slice(-6).reverse().map(h =>
+    '<span class="pill ' + (h.score >= 75 ? 'green' : h.score >= 50 ? 'amber' : 'red') + '">' + h.score + '%</span>').join('') +
+    '<span style="font-size:.74rem;color:var(--muted)">riwayat terakhir</span></div>';
+}
+function renderReading(v){
+  if (!state.settings.apiKey) { viewNoKey(v, 'Reading Practice'); return; }
+  if (readingEx) return renderReadingEx(v);
+  const hist = state.practice.reading;
+  v.innerHTML =
+  '<h2 class="sec-title">📖 Reading Practice</h2>' +
+  '<p class="sec-sub">Passage + soal digenerate AI sesuai level <b>' + (state.profile.level||'—') + '</b>. Klik kata apa saja di passage untuk melihat artinya.</p>' +
+  practiceHistory(hist) +
+  '<div class="card"><div class="field"><label class="label">Topik</label><div class="seg" id="rdTopic">' +
+  READING_TOPICS.map((t,i) => '<button data-t="' + t + '" class="' + (i===0?'on':'') + '">' + t + '</button>').join('') + '</div></div>' +
+  '<div class="field"><label class="label">Panjang</label><div class="seg" id="rdLen"><button data-l="250" class="on">±250 kata</button><button data-l="400">±400 kata</button></div></div>' +
+  '<button class="btn btn-primary btn-block" id="rdGen">🤖 Generate Latihan via AI</button><p class="hint" style="text-align:center">5 soal + glossary · 1 panggilan AI</p><div id="rdErr"></div></div>';
+  segToggle('rdTopic'); segToggle('rdLen');
+  $('#rdGen').addEventListener('click', e => withLoading(e.currentTarget, async () => {
+    const topic = $('#rdTopic .on').dataset.t;
+    const len = +$('#rdLen .on').dataset.l;
+    const lv = state.profile.level || 'B1';
+    const data = await aiJSON('You create academic reading exercises for Indonesian English learners.',
+      `Create a reading exercise: topic "${topic}", ${len} words, CEFR level ${lv}.
+Schema: {"title":"...","passage":"the full passage text","questions":[{"stem":"...","options":["a","b","c","d"],"answer":0,"expl":"Indonesian explanation"}],"glossary":[{"word":"difficult word from passage","meaning":"artinya dalam bahasa Indonesia"}]}
+Rules: exactly 5 questions (main idea, detail, vocabulary-in-context, inference, reference); glossary 8-12 items.`,
+      { temperature:0.8, maxTokens:5000 });
+    if (!data.passage || (data.questions||[]).length < 4) throw new Error('Materi tidak lengkap, coba lagi.');
+    readingEx = { title:data.title, passage:data.passage, questions:data.questions, glossary:data.glossary||[], answers:new Array(data.questions.length).fill(null), graded:false };
+    render();
+  }, 'AI menulis passage…').catch(er => { $('#rdErr').innerHTML = '<div class="diff" style="border-left-color:var(--danger)"><div class="why">⚠️ ' + esc(er.message) + '</div></div>'; }));
+}
+function segToggle(id){ $$('#' + id + ' button').forEach(b => b.addEventListener('click', () => { $$('#' + id + ' button').forEach(x => x.classList.remove('on')); b.classList.add('on'); })); }
+function renderReadingEx(v){
+  const ex = readingEx;
+  v.innerHTML =
+  '<div class="row between"><h2 class="sec-title">📖 ' + esc(ex.title) + '</h2><button class="btn btn-ghost btn-sm" id="rdExit">✕ Akhiri</button></div>' +
+  '<p class="sec-sub">Klik kata bercoret untuk melihat arti · ' + ex.questions.length + ' soal menanti setelah membaca.</p>' +
+  '<div class="passage" id="rdPassage"></div>' +
+  '<div class="card" style="margin-top:14px"><h3 style="font-size:1rem">❓ Pertanyaan</h3><div id="rdQs"></div>' +
+  '<button class="btn btn-primary btn-block" id="rdSubmit" style="margin-top:8px">✅ Kumpulkan Jawaban</button><div id="rdScore"></div></div>' +
+  '<div class="card"><h3 style="font-size:.95rem">📚 Glossary</h3><div class="row" style="gap:7px">' +
+  ex.glossary.map(g => '<span class="pill teal" title="' + esc(g.meaning) + '">' + esc(g.word) + '</span>').join('') + '</div></div>';
+  // passage dengan kata yang bisa diklik
+  $('#rdPassage').innerHTML = ex.passage.split(/(\s+)/).map(w =>
+    /^[A-Za-z][A-Za-z'-]{2,}$/.test(w) ? '<span class="w">' + esc(w) + '</span>' : esc(w)).join('');
+  $('#rdPassage').addEventListener('click', e => {
+    const w = e.target.closest('.w');
+    if (w) showWordDef(w.textContent);
+  });
+  const qsBox = $('#rdQs');
+  ex.questions.forEach((q,qi) => {
+    const d = document.createElement('div');
+    d.style.marginBottom = '16px';
+    d.innerHTML = '<p style="font-size:.93rem;font-weight:600">' + (qi+1) + '. ' + esc(q.stem) + '</p>' +
+    q.options.map((o,oi) => '<button class="qopt" style="padding:9px 13px;margin-bottom:7px" data-rq="' + qi + '_' + oi + '"><b>' + String.fromCharCode(65+oi) + '.</b> ' + esc(o) + '</button>').join('') +
+    '<div class="expl hidden" id="rdEx' + qi + '"></div>';
+    qsBox.appendChild(d);
+  });
+  $$('[data-rq]').forEach(b => b.addEventListener('click', () => {
+    if (ex.graded) return;
+    const [qi,oi] = b.dataset.rq.split('_').map(Number);
+    ex.answers[qi] = oi;
+    $$('[data-rq^="' + qi + '_"]').forEach(x => x.style.borderColor = 'var(--border)');
+    b.style.borderColor = 'var(--primary)';
+  }));
+  $('#rdSubmit').addEventListener('click', () => {
+    if (ex.answers.some(a => a === null) && !window.confirm('Ada soal belum dijawab. Kumpulkan?')) return;
+    ex.graded = true;
+    let correct = 0;
+    ex.questions.forEach((q,qi) => {
+      const ok = ex.answers[qi] === q.answer;
+      if (ok) correct++;
+      $$('[data-rq^="' + qi + '_"]').forEach(x => {
+        x.disabled = true;
+        const oi = +x.dataset.rq.split('_')[1];
+        if (oi === q.answer) x.classList.add('correct'); else if (oi === ex.answers[qi]) x.classList.add('wrong');
+      });
+      const el = $('#rdEx' + qi);
+      el.className = 'expl';
+      el.innerHTML = (ok ? '✅ Benar. ' : '❌ Salah. Jawaban: ' + String.fromCharCode(65+q.answer) + '. ') + esc(q.expl||'');
+    });
+    const pct = Math.round(correct/ex.questions.length*100);
+    updateSkill('Reading', pct);
+    patchState(s => { s.practice.reading.push({ date:new Date().toISOString(), score:pct, title:ex.title }); });
+    awardXP(15 + Math.round(pct/5), 'Reading Practice');
+    $('#rdScore').innerHTML = '<div class="scorebox" style="margin-top:12px"><b>' + pct + '</b><span style="color:var(--muted)">' + correct + '/' + ex.questions.length + ' benar</span></div>' +
+    '<button class="btn btn-teal btn-block" id="rdNew">🔁 Latihan baru</button>';
+    $('#rdNew').addEventListener('click', () => { readingEx = null; render(); });
+    $('#rdSubmit').disabled = true;
+  });
+  $('#rdExit').addEventListener('click', () => { readingEx = null; render(); });
+}
+const defCache = {};
+async function showWordDef(word){
+  const key = word.toLowerCase();
+  openModal('<h3 style="font-size:1.05rem">📖 ' + esc(word) + '</h3><div id="defBody"><div class="loading"><span class="spin"></span> AI mencari arti…</div></div>');
+  try {
+    if (!defCache[key]) {
+      defCache[key] = await aiJSON('You are an English-Indonesian dictionary assistant.',
+        `Define the English word "${word}" for an Indonesian learner in the common academic usage.
+Schema: {"word":"...","pos":"part of speech (English)","ipa":"IPA pronunciation","meaning":"arti dalam bahasa Indonesia","example":"contoh kalimat bahasa Inggris memakai kata ini"}`,
+        { temperature:0.2, maxTokens:300 });
+    }
+    const d = defCache[key];
+    $('#defBody').innerHTML =
+    '<p style="font-size:.9rem"><span class="pill blue">' + esc(d.pos||'') + '</span> <span class="mono" style="color:var(--muted)">' + esc(d.ipa||'') + '</span></p>' +
+    '<p style="font-size:1rem;font-weight:600">' + esc(d.meaning||'-') + '</p>' +
+    '<p style="font-size:.88rem;color:var(--muted);font-style:italic">' + esc(d.example||'') + '</p>' +
+    '<div class="row"><button class="btn btn-ghost btn-sm" id="defTts">🔊 Dengarkan</button></div>';
+    $('#defTts').addEventListener('click', e => withLoading(e.currentTarget, () => ttsSpeak(word + '. ' + (d.example||'')), 'Memutar…').catch(toastErr));
+  } catch (er) {
+    $('#defBody').innerHTML = '<div class="diff" style="border-left-color:var(--danger)"><div class="why">⚠️ ' + esc(er.message) + '</div></div>';
+  }
+}
+const LISTEN_CATS = ['Daily Conversation','Academic Lecture','TOEFL Conversation','IELTS Section 1'];
+function renderListening(v){
+  if (!state.settings.apiKey) { viewNoKey(v, 'Listening Practice'); return; }
+  if (listeningEx) return renderListeningEx(v);
+  const hist = state.practice.listening;
+  v.innerHTML =
+  '<h2 class="sec-title">🎧 Listening Practice</h2>' +
+  '<p class="sec-sub">Audio dihasilkan <b>TTS nyata</b> dari naskah yang ditulis AI — level <b>' + (state.profile.level||'—') + '</b>. Dengarkan, jawab, lalu bandingkan dengan transkrip.</p>' +
+  practiceHistory(hist) +
+  '<div class="card"><div class="field"><label class="label">Kategori</label><div class="seg" id="lsCat">' +
+  LISTEN_CATS.map((t,i) => '<button data-t="' + t + '" class="' + (i===0?'on':'') + '">' + t + '</button>').join('') + '</div></div>' +
+  '<button class="btn btn-primary btn-block" id="lsGen">🤖 Generate Latihan via AI</button><p class="hint" style="text-align:center">Naskah + 4 soal · audio diputar via TTS</p><div id="lsErr"></div></div>';
+  segToggle('lsCat');
+  $('#lsGen').addEventListener('click', e => withLoading(e.currentTarget, async () => {
+    const cat = $('#lsCat .on').dataset.t;
+    const lv = state.profile.level || 'B1';
+    const data = await aiJSON('You create English listening exercises.',
+      `Create a listening exercise: category "${cat}", CEFR level ${lv}.
+Schema: {"title":"...","audio":"the FULL spoken script (dialogue with Speaker A:/B: or monologue), natural spoken English","questions":[{"stem":"question about the audio WITHOUT quoting it verbatim","options":["a","b","c","d"],"answer":0,"expl":"Indonesian explanation"}]}
+Rules: exactly 4 questions; audio 8-16 sentences.`,
+      { temperature:0.85, maxTokens:3500 });
+    if (!data.audio || (data.questions||[]).length < 3) throw new Error('Materi tidak lengkap, coba lagi.');
+    listeningEx = { title:data.title, audio:data.audio, questions:data.questions, answers:new Array(data.questions.length).fill(null), graded:false, reveals:0 };
+    render();
+  }, 'AI menulis naskah…').catch(er => { $('#lsErr').innerHTML = '<div class="diff" style="border-left-color:var(--danger)"><div class="why">⚠️ ' + esc(er.message) + '</div></div>'; }));
+}
+function renderListeningEx(v){
+  const ex = listeningEx;
+  v.innerHTML =
+  '<div class="row between"><h2 class="sec-title">🎧 ' + esc(ex.title) + '</h2><button class="btn btn-ghost btn-sm" id="lsExit">✕ Akhiri</button></div>' +
+  '<div class="card"><div class="row" style="gap:8px">' +
+  '<button class="btn btn-teal" id="lsPlay">🔊 Putar Audio</button>' +
+  '<button class="btn btn-ghost btn-sm" id="lsStop">⏹ Stop</button>' +
+  '<button class="btn btn-ghost btn-sm" id="lsSlow">🐢 0.75×</button>' +
+  '<button class="btn btn-ghost btn-sm" id="lsTrans">📄 Transkrip</button></div>' +
+  '<div class="expl hidden" id="lsScript" style="margin-top:10px"></div>' +
+  '<p class="hint">Tips: dengarkan 2× tanpa membaca, lalu jawab.</p></div>' +
+  '<div class="card"><h3 style="font-size:1rem">❓ Pertanyaan</h3><div id="lsQs"></div>' +
+  '<button class="btn btn-primary btn-block" id="lsSubmit" style="margin-top:8px">✅ Kumpulkan Jawaban</button><div id="lsScore"></div></div>';
+  $('#lsPlay').addEventListener('click', e => withLoading(e.currentTarget, () => ttsSpeak(ex.audio), 'Memutar…').catch(toastErr));
+  $('#lsStop').addEventListener('click', stopTTS);
+  $('#lsSlow').addEventListener('click', e => withLoading(e.currentTarget, () => ttsSpeak(ex.audio, { rate:.75 }), '0.75×…').catch(toastErr));
+  $('#lsTrans').addEventListener('click', () => {
+    ex.reveals++;
+    const el = $('#lsScript');
+    el.classList.toggle('hidden');
+    el.innerHTML = '<b>Transkrip (dilihat ' + ex.reveals + '×):</b><br>' + esc(ex.audio).replace(/Speaker ([AB]):/g,'<b>Speaker $1:</b>');
+  });
+  const qsBox = $('#lsQs');
+  ex.questions.forEach((q,qi) => {
+    const d = document.createElement('div');
+    d.style.marginBottom = '16px';
+    d.innerHTML = '<p style="font-size:.93rem;font-weight:600">' + (qi+1) + '. ' + esc(q.stem) + '</p>' +
+    q.options.map((o,oi) => '<button class="qopt" style="padding:9px 13px;margin-bottom:7px" data-lq="' + qi + '_' + oi + '"><b>' + String.fromCharCode(65+oi) + '.</b> ' + esc(o) + '</button>').join('') +
+    '<div class="expl hidden" id="lsEx' + qi + '"></div>';
+    qsBox.appendChild(d);
+  });
+  $$('[data-lq]').forEach(b => b.addEventListener('click', () => {
+    if (ex.graded) return;
+    const [qi,oi] = b.dataset.lq.split('_').map(Number);
+    ex.answers[qi] = oi;
+    $$('[data-lq^="' + qi + '_"]').forEach(x => x.style.borderColor = 'var(--border)');
+    b.style.borderColor = 'var(--primary)';
+  }));
+  $('#lsSubmit').addEventListener('click', () => {
+    if (ex.answers.some(a => a === null) && !window.confirm('Ada soal belum dijawab. Kumpulkan?')) return;
+    ex.graded = true;
+    let correct = 0;
+    ex.questions.forEach((q,qi) => {
+      const ok = ex.answers[qi] === q.answer;
+      if (ok) correct++;
+      $$('[data-lq^="' + qi + '_"]').forEach(x => {
+        x.disabled = true;
+        const oi = +x.dataset.lq.split('_')[1];
+        if (oi === q.answer) x.classList.add('correct'); else if (oi === ex.answers[qi]) x.classList.add('wrong');
+      });
+      const el = $('#lsEx' + qi);
+      el.className = 'expl';
+      el.innerHTML = (ok ? '✅ Benar. ' : '❌ Salah. Jawaban: ' + String.fromCharCode(65+q.answer) + '. ') + esc(q.expl||'');
+    });
+    const pct = Math.round(correct/ex.questions.length*100);
+    updateSkill('Listening', pct);
+    patchState(s => { s.practice.listening.push({ date:new Date().toISOString(), score:pct, title:ex.title }); });
+    awardXP(15 + Math.round(pct/5), 'Listening Practice');
+    $('#lsScore').innerHTML = '<div class="scorebox" style="margin-top:12px"><b>' + pct + '</b><span style="color:var(--muted)">' + correct + '/' + ex.questions.length + ' benar</span></div>' +
+    '<button class="btn btn-teal btn-block" id="lsNew">🔁 Latihan baru</button>';
+    $('#lsNew').addEventListener('click', () => { listeningEx = null; render(); });
+    $('#lsSubmit').disabled = true;
+  });
+  $('#lsExit').addEventListener('click', () => { listeningEx = null; stopTTS(); render(); });
+}
+/* ================================================================
+   VIEW: BICARA — AI Conversation Partner & Pronunciation Checker
+   ================================================================ */
+let speakTab = 'conv';
+let conv = null, pron = null;
+VIEWS.speak = v => {
+  v.innerHTML =
+  '<div class="seg" style="margin-bottom:14px">' +
+  '<button id="stConv" class="' + (speakTab==='conv'?'on':'') + '">💬 Conversation</button>' +
+  '<button id="stPron" class="' + (speakTab==='pron'?'on':'') + '">🎙️ Pronunciation</button></div>' +
+  '<div id="speakBody"></div>';
+  $('#stConv').addEventListener('click', () => { speakTab='conv'; render(); });
+  $('#stPron').addEventListener('click', () => { speakTab='pron'; render(); });
+  speakTab === 'conv' ? renderConv($('#speakBody')) : renderPron($('#speakBody'));
+};
+const CONV_SCENARIOS = ['Scholarship Interview','Academic Discussion','Presentation Q&A','Daily Conversation'];
+function renderConv(v){
+  if (!state.settings.apiKey) { viewNoKey(v, 'AI Conversation Partner'); return; }
+  if (conv) return conv.done ? renderConvSessionDone(v) : renderConvSession(v);
+  const hist = state.practice.speaking;
+  v.innerHTML =
+  '<h2 class="sec-title">💬 AI Conversation Partner</h2>' +
+  '<p class="sec-sub">AI berperan sebagai pewawancara/partner — kamu jawab dengan <b>suara (STT nyata)</b> atau ketik. Setiap jawaban dinilai AI, di akhir ada evaluasi lengkap.</p>' +
+  practiceHistory(hist) +
+  '<div class="card"><div class="field"><label class="label">Skenario</label><div class="seg" id="cvSc">' +
+  CONV_SCENARIOS.map((t,i) => '<button data-t="' + t + '" class="' + (i===0?'on':'') + '">' + t + '</button>').join('') + '</div></div>' +
+  '<div class="field"><label class="label">Jumlah giliran</label><div class="seg" id="cvTurns"><button data-n="3" class="on">3</button><button data-n="4">4</button><button data-n="5">5</button></div></div>' +
+  '<div class="field"><label class="label">Jawaban dengan</label><div class="seg" id="cvMode"><button data-m="voice" class="on">🎤 Suara (STT)</button><button data-m="type">⌨️ Ketik</button></div></div>' +
+  '<button class="btn btn-primary btn-block" id="cvStart">🚀 Mulai Percakapan</button><div id="cvErr"></div></div>';
+  segToggle('cvSc'); segToggle('cvTurns'); segToggle('cvMode');
+  $('#cvStart').addEventListener('click', e => withLoading(e.currentTarget, async () => {
+    const scenario = $('#cvSc .on').dataset.t;
+    const lv = state.profile.level || 'B1';
+    const data = await aiJSON('You roleplay realistic English conversations for interview/discussion practice.',
+      `Start a "${scenario}" roleplay with an Indonesian learner (level ${lv}).
+Schema: {"intro":"1 sentence in-character greeting/opening","question":"the first interview question (natural, specific)"}`,
+      { temperature:0.8, maxTokens:400 });
+    conv = { scenario, turns:+$('#cvTurns .on').dataset.n, mode:$('#cvMode .on').dataset.m,
+      history:[{ role:'assistant', content:data.question }], intro:data.intro, turn:0, scores:[], done:false };
+    render();
+  }, 'AI menyiapkan skenario…').catch(er => { $('#cvErr').innerHTML = '<div class="diff" style="border-left-color:var(--danger)"><div class="why">⚠️ ' + esc(er.message) + '</div></div>'; }));
+}
+function renderConvSession(v){
+  const c = conv;
+  const lastQ = c.history[c.history.length-1].content;
+  v.innerHTML =
+  '<div class="row between"><h2 class="sec-title">💬 ' + esc(c.scenario) + '</h2>' +
+  '<span class="pill blue">Giliran ' + Math.min(c.turn+1, c.turns) + '/' + c.turns + '</span></div>' +
+  '<p class="sec-sub">' + esc(c.intro) + '</p>' +
+  '<div class="card" style="border-left:4px solid var(--secondary)"><div class="row between"><b style="font-size:.95rem">🧑‍💼 Pewawancara:</b>' +
+  '<button class="btn btn-teal btn-sm" id="cvTts">🔊 Dengarkan</button></div>' +
+  '<p style="font-size:1rem;margin-top:8px">' + esc(lastQ) + '</p></div>' +
+  '<div class="card"><label class="label">Jawabanmu ' + (c.mode === 'voice' ? '(bicara dalam bahasa Inggris)' : '(tulis dalam bahasa Inggris)') + '</label>' +
+  (c.mode === 'voice' ?
+  '<div class="row" style="margin-bottom:10px"><button class="btn btn-danger" id="cvRec">🎙️ Rekam Jawaban</button><span id="cvRecSt" style="font-size:.83rem;color:var(--muted)"></span></div>' : '') +
+  '<textarea class="textarea" id="cvAns" placeholder="Jawabanmu di sini…">' + esc(c.draft || '') + '</textarea>' +
+  '<div class="row" style="margin-top:10px"><button class="btn btn-primary grow" id="cvSend">' + (c.turn+1 >= c.turns ? 'Jawab Terakhir & Evaluasi Akhir ✅' : 'Kirim Jawaban ▶') + '</button>' +
+  '<button class="btn btn-ghost" id="cvEnd">Akhiri</button></div><div id="cvErr"></div></div>' +
+  (c.feedback ? '<div class="card" style="border-left:4px solid var(--accent)"><b style="font-size:.9rem">📝 Umpan balik giliran ' + c.turn + ':</b><p style="font-size:.9rem">' + esc(c.feedback) + '</p></div>' : '') +
+  (c.scores.length ? '<div class="card card-tight"><div class="row" style="gap:7px">' + c.scores.map(s => '<span class="pill ' + (s >= 75 ? 'green' : s >= 50 ? 'amber' : 'red') + '">' + s + '</span>').join('') + '<span style="font-size:.74rem;color:var(--muted)">skor per giliran</span></div></div>' : '');
+  $('#cvTts').addEventListener('click', e => withLoading(e.currentTarget, () => ttsSpeak(lastQ), 'Memutar…').catch(toastErr));
+  if (c.mode === 'voice') {
+    $('#cvRec').addEventListener('click', async e => {
+      const btn = e.currentTarget;
+      try {
+        btn.disabled = true;
+        const text = await sttOnce('en-US', { maxSeconds:60, onStatus: st => {
+          if (st.state === 'listening') { btn.innerHTML = '⏹ Stop'; $('#cvRecSt').innerHTML = '<kbd class="rec">● LIVE</kbd>'; }
+          else if (st.state === 'recording') { btn.innerHTML = '⏹ Stop'; $('#cvRecSt').textContent = 'merekam (Whisper)…'; }
+          else if (st.state === 'transcribing') $('#cvRecSt').textContent = 'mentranskripsi…';
+          else if (st.state === 'partial' && st.text) $('#cvAns').value = st.text;
+        }});
+        if (text) $('#cvAns').value = text;
+        $('#cvRecSt').textContent = '✅ tertranskripsi';
+      } catch (er) { $('#cvErr').innerHTML = '<div class="diff" style="border-left-color:var(--danger)"><div class="why">⚠️ ' + esc(er.message) + '</div></div>'; }
+      btn.disabled = false; btn.innerHTML = '🎙️ Rekam Ulang';
+    });
+  }
+  $('#cvEnd').addEventListener('click', async () => {
+    if (await askConfirm('Akhiri percakapan?', 'Jawaban yang sudah terkirim tetap dinilai.', 'Akhiri')) { conv.turn = conv.turns; finishConv(); }
+  });
+  $('#cvSend').addEventListener('click', e => withLoading(e.currentTarget, async () => {
+    const ans = $('#cvAns').value.trim();
+    if (ans.length < 3) { toast('Jawaban masih kosong', 'warn'); throw new Error('skip'); }
+    c.draft = '';
+    const isLast = c.turn+1 >= c.turns;
+    const finalSchema = 'This was the FINAL answer. Schema: {"score":0,"feedback":"2-3 sentence evaluation of this answer","summary":"overall performance summary","scores":{"pronunciation_estimate":0,"fluency":0,"grammar":0,"content":0},"tips":"2 concrete tips"} — scores 0-100.';
+    const midSchema = 'Schema: {"score":0,"feedback":"1-2 sentence evaluation of this answer in Indonesian","next_question":"your natural follow-up question in English (deeper, specific)"} — score 0-100 for this answer (relevance+grammar+vocabulary). Continue the conversation naturally as the interviewer.';
+    const data = await aiJSON('You are the interviewer in a "' + c.scenario + '" roleplay, speaking English. The learner is Indonesian (level ' + (state.profile.level||'B1') + ').',
+      'Conversation so far (alternating):\n' + c.history.map(m => (m.role==='assistant'?'INTERVIEWER: ':'LEARNER: ') + m.content).join('\n') + '\nLEARNER: ' + ans + '\n\n' + (isLast ? finalSchema : midSchema),
+      { temperature:0.7, maxTokens:900 });
+    c.history.push({ role:'user', content:ans });
+    c.scores.push(clamp(Math.round(+data.score||60),0,100));
+    c.feedback = data.feedback || '';
+    c.turn++;
+    if (isLast || !data.next_question) {
+      c.summary = data.summary || ''; c.evals = data.scores || null; c.tips = data.tips || '';
+      finishConv();
+    } else {
+      c.history.push({ role:'assistant', content:data.next_question });
+      render();
+    }
+  }, 'AI menilai & merespons…').catch(er => { if (er.message !== 'skip') $('#cvErr').innerHTML = '<div class="diff" style="border-left-color:var(--danger)"><div class="why">⚠️ ' + esc(er.message) + '</div></div>'; }));
+}
+async function finishConv(){
+  const c = conv;
+  const avg = Math.round(c.scores.reduce((a,b) => a+b,0) / Math.max(c.scores.length,1));
+  let evals = c.evals;
+  if (!evals) {
+    try {
+      evals = await aiJSON('You evaluate an English conversation performance.',
+        `Scenario: ${c.scenario}. Per-turn scores: ${c.scores.join(', ')}. Learner level: ${state.profile.level||'B1'}.
+Schema: {"pronunciation_estimate":0,"fluency":0,"grammar":0,"content":0,"summary":"2 sentences","tips":"2 concrete tips"} — all scores 0-100, notes Indonesian.`,
+        { temperature:0.4, maxTokens:600 });
+    } catch { evals = { pronunciation_estimate:avg, fluency:avg, grammar:avg, content:avg, summary:'Skor rata-rata giliran: ' + avg, tips:'' }; }
+  }
+  const speakingScore = Math.round(((+evals.pronunciation_estimate||avg) + (+evals.fluency||avg) + (+evals.grammar||avg) + (+evals.content||avg)) / 4);
+  updateSkill('Speaking', speakingScore);
+  patchState(s => { s.practice.speaking.push({ date:new Date().toISOString(), score:speakingScore, scenario:c.scenario, summary:evals.summary||'' }); });
+  awardXP(30 + Math.round(speakingScore/5), 'Speaking Practice');
+  conv = { ...c, done:true, speakingScore, evals };
+  speakTab = 'conv';
+  route = 'speak'; routeArg = null;
+  render();
+  window.scrollTo({ top:0 });
+}
+function renderConvSessionDone(v){
+  const c = conv, ev = c.evals || {};
+  v.innerHTML =
+  '<h2 class="sec-title">🏁 Evaluasi Percakapan</h2>' +
+  '<div class="card scorebox"><b>' + c.speakingScore + '</b><span style="color:var(--muted)">' + esc(c.scenario) + ' · ' + c.scores.length + ' giliran</span></div>' +
+  '<div class="card">' +
+  [['Pronunciation (estimasi)',ev.pronunciation_estimate],['Fluency',ev.fluency],['Grammar',ev.grammar],['Content',ev.content]].map(([n,val]) =>
+    '<div class="sb"><div class="top"><span>' + n + '</span><span>' + (val ?? '-') + '</span></div><div class="track"><i style="width:' + (val||0) + '%;background:var(--pink)"></i></div></div>').join('') +
+  '<p style="font-size:.92rem"><b>Ringkasan:</b> ' + esc(c.summary || ev.summary || '-') + '</p>' +
+  '<p style="font-size:.92rem"><b>Tips:</b> ' + esc(c.tips || ev.tips || '-') + '</p></div>' +
+  '<div class="row"><button class="btn btn-primary grow" id="cvAgain">🔁 Sesi baru</button><button class="btn btn-ghost" data-nav="home">🏠 Home</button></div>';
+  $('#cvAgain').addEventListener('click', () => { conv = null; render(); });
+}
+function renderPron(v){
+  if (!state.settings.apiKey) { viewNoKey(v, 'Pronunciation Checker'); return; }
+  if (pron && pron.done) return renderPronResult(v);
+  if (pron) return renderPronSession(v);
+  const hist = state.practice.speaking.filter(s => s.type === 'pron');
+  v.innerHTML =
+  '<h2 class="sec-title">🎙️ Pronunciation Checker</h2>' +
+  '<p class="sec-sub">Baca kalimat target dengan suara-mu → di-transkrip <b>STT nyata</b> → dicocokkan kata-per-kata + dinilai AI.</p>' +
+  (hist.length ? '<div class="row" style="margin-bottom:10px;gap:6px">' + hist.slice(-5).reverse().map(h => '<span class="pill ' + (h.score>=75?'green':h.score>=50?'amber':'red') + '">' + h.score + '</span>').join('') + '</div>' : '') +
+  '<div class="card"><div class="row"><button class="btn btn-primary grow" id="prGen">🤖 Generate 3 kalimat target</button></div>' +
+  '<div class="row" style="margin-top:10px;align-items:flex-end">' +
+  '<div class="grow"><label class="label">… atau tulis kalimatmu sendiri</label><input class="input" id="prCustom" placeholder="I am deeply committed to advancing renewable energy research."></div>' +
+  '<button class="btn btn-ghost" id="prUse">Pakai</button></div><div id="prErr"></div></div>';
+  $('#prGen').addEventListener('click', e => withLoading(e.currentTarget, async () => {
+    const lv = state.profile.level || 'B1';
+    const data = await aiJSON('You create pronunciation practice sentences.',
+      `Create 3 English sentences for pronunciation practice (level ${lv}): sentence 1 everyday, sentence 2 academic, sentence 3 with tricky clusters (th/r/l/v/w/s).
+Schema: {"sentences":["...","...","..."]}`,
+      { temperature:0.9, maxTokens:400 });
+    const sents = (data.sentences||[]).filter(Boolean);
+    if (!sents.length) throw new Error('Kalimat tidak lengkap, coba lagi.');
+    pron = { sentences:sents, sel:0, transcript:'', done:false };
+    render();
+  }, 'Menyusun kalimat…').catch(er => { $('#prErr').innerHTML = '<div class="diff" style="border-left-color:var(--danger)"><div class="why">⚠️ ' + esc(er.message) + '</div></div>'; }));
+  $('#prUse').addEventListener('click', () => {
+    const t = $('#prCustom').value.trim();
+    if (!t) { toast('Tulis kalimat dulu', 'warn'); return; }
+    pron = { sentences:[t], sel:0, transcript:'', done:false };
+    render();
+  });
+}
+function renderPronSession(v){
+  const p = pron;
+  const target = p.sentences[p.sel];
+  v.innerHTML =
+  '<h2 class="sec-title">🎙️ Pronunciation Checker</h2>' +
+  (p.sentences.length > 1 ? '<div class="seg" style="margin-bottom:12px">' + p.sentences.map((s,i) => '<button data-s="' + i + '" class="' + (i===p.sel?'on':'') + '">Kalimat ' + (i+1) + '</button>').join('') + '</div>' : '') +
+  '<div class="card"><label class="label">Kalimat target</label>' +
+  '<p style="font-size:1.08rem;font-family:Poppins;font-weight:600">' + esc(target) + '</p>' +
+  '<div class="row" style="margin-top:8px"><button class="btn btn-teal btn-sm" id="prTts">🔊 Dengarkan native (TTS)</button></div></div>' +
+  '<div class="card"><div class="row" style="margin-bottom:10px"><button class="btn btn-danger" id="prRec">🎙️ Tekan &amp; Baca Kalimat</button><span id="prRecSt" style="font-size:.83rem;color:var(--muted)"></span></div>' +
+  '<textarea class="textarea" id="prTrans" placeholder="Hasil transkrip STT muncul di sini (kamu bisa mengoreksi typo yang jelas-jelas salah transkrip, bukan salah ucap)…">' + esc(p.transcript||'') + '</textarea>' +
+  '<div class="row" style="margin-top:10px"><button class="btn btn-primary grow" id="prCheck">✅ Analisis Pelafalan</button>' +
+  '<button class="btn btn-ghost" id="prExit">Akhiri</button></div><div id="prErr"></div></div>';
+  $$('.seg [data-s]').forEach(b => b.addEventListener('click', () => { p.sel = +b.dataset.s; render(); }));
+  $('#prTts').addEventListener('click', e => withLoading(e.currentTarget, () => ttsSpeak(target, { rate:.9 }), 'Memutar…').catch(toastErr));
+  $('#prRec').addEventListener('click', async e => {
+    const btn = e.currentTarget;
+    try {
+      btn.disabled = true;
+      const text = await sttOnce('en-US', { maxSeconds:20, onStatus: st => {
+        if (st.state === 'listening') { btn.innerHTML = '⏹ Stop'; $('#prRecSt').innerHTML = '<kbd class="rec">● LIVE</kbd> sekarang baca kalimatnya!'; }
+        else if (st.state === 'recording') { btn.innerHTML = '⏹ Stop'; $('#prRecSt').textContent = 'merekam (Whisper)…'; }
+        else if (st.state === 'transcribing') $('#prRecSt').textContent = 'mentranskripsi…';
+        else if (st.state === 'partial' && st.text) $('#prTrans').value = st.text;
+      }});
+      if (text) $('#prTrans').value = text;
+      $('#prRecSt').textContent = '✅ tertranskripsi';
+    } catch (er) { $('#prErr').innerHTML = '<div class="diff" style="border-left-color:var(--danger)"><div class="why">⚠️ ' + esc(er.message) + '</div></div>'; }
+    btn.disabled = false; btn.innerHTML = '🎙️ Rekam Ulang';
+  });
+  $('#prExit').addEventListener('click', () => { pron = null; render(); });
+  $('#prCheck').addEventListener('click', e => withLoading(e.currentTarget, async () => {
+    const heard = $('#prTrans').value.trim();
+    if (!heard) { toast('Rekam atau ketik dulu apa yang kamu ucapkan', 'warn'); throw new Error('skip'); }
+    p.transcript = heard;
+    p.align = alignWords(target, heard);
+    const data = await aiJSON('You are an English pronunciation coach.',
+      `Target sentence: "${target}"\nSpeech-to-text transcript of learner: "${heard}"\nWord alignment diff: ${JSON.stringify(p.align.filter(w => !w.ok).map(w => ({ expected:w.word, heard:w.heard||'(missing)' })))}
+Schema: {"score":0,"fluency_note":"speaking pace & confidence estimate","word_tips":[{"word":"hard word","tip":"how to pronounce it, Indonesian"}],"general_tip":"1 sentence"}
+score 0-100 weighing which words matched + naturalness. All text Indonesian.`,
+      { temperature:0.4, maxTokens:700 });
+    p.eval = data;
+    p.score = clamp(Math.round(+data.score||50), 0, 100);
+    p.done = true;
+    updateSkill('Speaking', p.score);
+    patchState(s => { s.practice.speaking.push({ type:'pron', date:new Date().toISOString(), score:p.score, target }); });
+    awardXP(10 + Math.round(p.score/10), 'Pronunciation Checker');
+    render();
+  }, 'AI menganalisis…').catch(er => { if (er.message !== 'skip') $('#prErr').innerHTML = '<div class="diff" style="border-left-color:var(--danger)"><div class="why">⚠️ ' + esc(er.message) + '</div></div>'; }));
+}
+function alignWords(target, heard){
+  const norm = w => w.toLowerCase().replace(/[^a-z'-]/g,'');
+  const lev = (a,b) => {
+    const m = a.length, n = b.length;
+    const dp = Array.from({ length:m+1 }, (_,i) => [i, ...Array(n).fill(0)]);
+    for (let j = 1; j <= n; j++) dp[0][j] = j;
+    for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++)
+      dp[i][j] = Math.min(dp[i-1][j]+1, dp[i][j-1]+1, dp[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+    return dp[m][n];
+  };
+  const T = target.split(/\s+/).map(norm).filter(Boolean);
+  const H = heard.split(/\s+/).map(norm).filter(Boolean);
+  const used = new Array(H.length).fill(false);
+  return T.map((tw, i) => {
+    let best = -1, bestD = 99;
+    for (let j = Math.max(0,i-4); j < Math.min(H.length, i+5); j++) {
+      if (used[j] || !H[j]) continue;
+      const d = lev(tw, H[j]);
+      if (d < bestD) { bestD = d; best = j; }
+    }
+    const ok = best >= 0 && bestD <= Math.max(1, Math.floor(tw.length/3));
+    if (ok) used[best] = true;
+    return { word:tw, ok, heard: best >= 0 ? H[best] : '' };
+  });
+}
+function renderPronResult(v){
+  const p = pron, ev = p.eval || {};
+  v.innerHTML =
+  '<h2 class="sec-title">🎙️ Hasil Analisis</h2>' +
+  '<div class="card scorebox"><b>' + p.score + '</b><span style="color:var(--muted)">skor pelafalan</span></div>' +
+  '<div class="card"><h3 style="font-size:.98rem">🔤 Kata-per-kata</h3><div class="row" style="gap:6px">' +
+  p.align.map(w => '<span class="pill ' + (w.ok ? 'green' : 'red') + '" title="' + (w.heard ? 'terdeteksi: ' + esc(w.heard) : 'tidak terdeteksi') + '">' + esc(w.word) + '</span>').join('') + '</div>' +
+  '<p class="hint">Hijau = terdeteksi benar oleh STT · merah = berbeda/tidak terdeteksi (klik pill untuk melihat apa yang terdeteksi).</p>' +
+  '<p style="font-size:.92rem;margin-top:10px"><b>Fluency:</b> ' + esc(ev.fluency_note||'-') + '</p>' +
+  ((ev.word_tips||[]).length ? '<h3 style="font-size:.95rem;margin-top:12px">💡 Tips kata sulit</h3>' + ev.word_tips.map(w =>
+    '<div class="diff"><div class="after">' + esc(w.word) + '</div><div class="why">' + esc(w.tip) + '</div></div>').join('') : '') +
+  (ev.general_tip ? '<p style="font-size:.92rem"><b>Umum:</b> ' + esc(ev.general_tip) + '</p>' : '') +
+  '<p style="font-size:.85rem;color:var(--muted)"><b>Transkrip:</b> ' + esc(p.transcript) + '</p></div>' +
+  '<div class="row"><button class="btn btn-primary grow" id="prAgain">🔁 Coba kalimat lain</button><button class="btn btn-ghost" data-nav="speak">← Bicara</button></div>';
+  $('#prAgain').addEventListener('click', () => { pron = null; render(); });
+}
+/* ================================================================
+   VIEW: MENULIS — Grammar Checker & Essay Checker
+   ================================================================ */
+let writeTab = 'grammar';
+VIEWS.write = v => {
+  v.innerHTML =
+  '<div class="seg" style="margin-bottom:14px">' +
+  '<button id="wtGr" class="' + (writeTab==='grammar'?'on':'') + '">✅ Grammar Checker</button>' +
+  '<button id="wtEs" class="' + (writeTab==='essay'?'on':'') + '">📝 Essay Checker</button></div>' +
+  '<div id="writeBody"></div>';
+  $('#wtGr').addEventListener('click', () => { writeTab='grammar'; render(); });
+  $('#wtEs').addEventListener('click', () => { writeTab='essay'; render(); });
+  writeTab === 'grammar' ? renderGrammar($('#writeBody')) : renderEssay($('#writeBody'));
+};
+function renderGrammar(v){
+  if (!state.settings.apiKey) { viewNoKey(v, 'Grammar Checker'); return; }
+  const hist = state.practice.grammar;
+  v.innerHTML =
+  '<h2 class="sec-title">✅ AI Grammar Checker</h2>' +
+  '<p class="sec-sub">Tempel kalimat/paragraf bahasa Inggrismu — AI mengoreksi, menjelaskan <b>mengapa</b>, dan memberi versi natural.</p>' +
+  (hist.length ? '<div class="row" style="margin-bottom:10px;gap:6px">' + hist.slice(-6).reverse().map(h => '<span class="pill ' + (h.score>=80?'green':h.score>=60?'amber':'red') + '">' + h.score + '</span>').join('') + '<span style="font-size:.74rem;color:var(--muted)">skor terakhir</span></div>' : '') +
+  '<div class="card"><textarea class="textarea" id="grText" style="min-height:150px" placeholder="Write your English here… (maks ± 2000 karakter)"></textarea>' +
+  '<div class="row" style="margin-top:10px"><button class="btn btn-primary grow" id="grCheck">✅ Periksa via AI</button></div>' +
+  '<div class="row" style="margin-top:10px;gap:7px">' +
+  '<button class="btn btn-ghost btn-sm grSamp">I am agree with this statement</button>' +
+  '<button class="btn btn-ghost btn-sm grSamp">Every students must bring their own laptop</button>' +
+  '<button class="btn btn-ghost btn-sm grSamp">I have went to campus yesterday and meet my supervisor</button></div>' +
+  '<div id="grErr"></div><div id="grOut"></div></div>';
+  $$('.grSamp').forEach(b => b.addEventListener('click', () => { $('#grText').value = b.textContent; }));
+  $('#grCheck').addEventListener('click', e => withLoading(e.currentTarget, async () => {
+    const text = $('#grText').value.trim();
+    if (text.length < 3) { toast('Tulis kalimat dulu', 'warn'); throw new Error('skip'); }
+    const data = await aiJSON('You are an English grammar checker for Indonesian learners.',
+      `Check this English text (max ~2000 chars):\n"""\n${text}\n"""\nSchema: {"corrected":"the corrected full text","natural":"more natural/native-sounding version","issues":[{"before":"wrong fragment","after":"corrected fragment","why":"penjelasan singkat dalam bahasa Indonesia","category":"tenses|agreement|article|preposition|word form|other"}]}
+If the text is already correct: issues=[] and corrected=natural=text (natural may polish slightly).`,
+      { temperature:0.3, maxTokens:2500 });
+    const nIssues = (data.issues||[]).length;
+    const score = clamp(100 - nIssues * 12, 0, 100);
+    updateSkill('Grammar', score);
+    updateSkill('Writing', score);
+    patchState(s => { s.practice.grammar.push({ date:new Date().toISOString(), score, issues:nIssues }); });
+    awardXP(10 + (nIssues === 0 ? 5 : 0), 'Grammar Checker');
+    $('#grOut').innerHTML =
+    (nIssues === 0 ? '<div class="diff" style="border-left-color:var(--success)"><div class="after">✓ Tidak ada kesalahan grammar yang terdeteksi!</div></div>' : '<div class="diff" style="border-left-color:var(--danger)"><div class="before">' + esc(text.slice(0,300)) + '</div><div class="after">✓ ' + esc(data.corrected||'') + '</div></div>') +
+    (data.issues||[]).map(i => '<div class="diff"><div class="before">' + esc(i.before) + '</div><div class="after">✓ ' + esc(i.after) + '</div><div class="why">💡 [' + esc(i.category||'') + '] ' + esc(i.why) + '</div></div>').join('') +
+    '<div class="card card-tight" style="background:linear-gradient(135deg,var(--primary-soft),var(--secondary-soft))"><b style="font-size:.9rem">✨ Versi natural English</b><p style="font-size:.95rem;margin:6px 0 0">' + esc(data.natural||data.corrected||'') + '</p>' +
+    '<div class="row" style="margin-top:8px"><button class="btn btn-ghost btn-sm" id="grTts">🔊 Dengarkan versi natural</button></div></div>';
+    $('#grTts').addEventListener('click', e2 => withLoading(e2.currentTarget, () => ttsSpeak(data.natural || data.corrected || text), 'Memutar…').catch(toastErr));
+  }, 'AI memeriksa…').catch(er => { if (er.message !== 'skip') $('#grErr').innerHTML = '<div class="diff" style="border-left-color:var(--danger)"><div class="why">⚠️ ' + esc(er.message) + '</div></div>'; }));
+}
+const ESSAY_TYPES = ['TOEFL Independent','IELTS Task 2','Statement of Purpose (Beasiswa)','Custom'];
+function renderEssay(v){
+  if (!state.settings.apiKey) { viewNoKey(v, 'Essay Checker'); return; }
+  const hist = state.practice.essay;
+  v.innerHTML =
+  '<h2 class="sec-title">📝 AI Essay Checker</h2>' +
+  '<p class="sec-sub">Tulis essay penuh — AI menilai 4 dimensi, mengestimasi <b>IELTS Band & skor TOEFL Writing</b>, dan menunjukkan perbaikan.</p>' +
+  (hist.length ? '<div class="row" style="margin-bottom:10px;gap:6px">' + hist.slice(-5).reverse().map(h => '<span class="pill blue">Band ' + h.band + '</span>').join('') + '</div>' : '') +
+  '<div class="card"><div class="field"><label class="label">Tipe essay</label><div class="seg" id="esType">' +
+  ESSAY_TYPES.map((t,i) => '<button data-t="' + t + '" class="' + (i===0?'on':'') + '">' + t + '</button>').join('') + '</div></div>' +
+  '<div class="field hidden" id="esCustomWrap"><label class="label">Prompt custom</label><input class="input" id="esCustom" placeholder="Tulis pertanyaan/topik essay-mu…"></div>' +
+  '<div class="field"><label class="label">Essay-mu (bahasa Inggris)</label><textarea class="textarea" id="esText" style="min-height:230px" placeholder="Write your essay here… (± 250-400 kata untuk TOEFL/IELTS)"></textarea>' +
+  '<div class="hint" id="esCount">0 kata</div></div>' +
+  '<button class="btn btn-primary btn-block" id="esGo">🤖 Nilai Essay via AI</button><div id="esErr"></div><div id="esOut"></div></div>';
+  segToggle('esType');
+  $('#esType').addEventListener('click', () => $('#esCustomWrap').classList.toggle('hidden', $('#esType .on').dataset.t !== 'Custom'));
+  $('#esText').addEventListener('input', () => {
+    const n = $('#esText').value.trim().split(/\s+/).filter(Boolean).length;
+    $('#esCount').textContent = n + ' kata' + (n < 120 && n > 0 ? ' — untuk penilaian akurat, minimal ± 150 kata' : '');
+  });
+  $('#esGo').addEventListener('click', e => withLoading(e.currentTarget, async () => {
+    const text = $('#esText').value.trim();
+    const wc = text.split(/\s+/).filter(Boolean).length;
+    if (wc < 30) { toast('Essay terlalu pendek untuk dinilai (min ± 30 kata)', 'warn'); throw new Error('skip'); }
+    const type = $('#esType .on').dataset.t;
+    const prompt = type === 'Custom' ? ($('#esCustom').value.trim() || 'general essay') : type;
+    const data = await aiJSON('You are an official-standard English writing examiner (TOEFL & IELTS certified style).',
+      `Essay type: "${prompt}". Learner level: ${state.profile.level||'B1'}. Word count: ${wc}.
+Essay:\n"""\n${text}\n"""`,
+      `Schema: {"ielts_band":0.0,"toefl_writing":0,"dimensions":{"task_response":{"score":0,"comment":"..."},"coherence":{"score":0,"comment":"..."},"lexical":{"score":0,"comment":"..."},"grammar":{"score":0,"comment":"..."}},"issues":[{"before":"...","after":"...","why":"Indonesian explanation"}],"improved":"improved version of the essay's weakest paragraph","summary":"2 sentences in Indonesian","tips":"1-2 concrete tips"}
+Constraints: ielts_band 4.0-9.0 (one decimal); toefl_writing 0-30; dimension scores 0-10; issues max 8 most important; comments in Indonesian.`,
+      { temperature:0.3, maxTokens:3000 });
+    const band = clamp(+data.ielts_band||5, 4, 9);
+    const tw = clamp(+data.toefl_writing||0, 0, 30);
+    const dims = data.dimensions||{};
+    const dAvg = ['task_response','coherence','lexical','grammar'].map(k => +dims[k]?.score||0).reduce((a,b) => a+b,0)/4;
+    const score = Math.round(dAvg/10*100);
+    updateSkill('Writing', score);
+    patchState(s => { s.practice.essay.push({ date:new Date().toISOString(), band, toefl:tw, score, type }); });
+    awardXP(30 + Math.round(score/10), 'Essay Checker');
+    $('#esOut').innerHTML =
+    '<div class="card scorebox"><b>Band ' + band.toFixed(1) + '</b><span style="color:var(--muted)">estimasi IELTS · TOEFL Writing ≈ ' + tw + '/30</span></div>' +
+    '<div class="card">' + [['Task Response',dims.task_response],['Coherence & Cohesion',dims.coherence],['Lexical Resource',dims.lexical],['Grammar & Accuracy',dims.grammar]].map(([n,d]) =>
+      '<div class="sb"><div class="top"><span>' + n + '</span><span>' + (d?.score ?? '-') + '/10</span></div><div class="track"><i style="width:' + (d?.score||0)*10 + '%;background:var(--success)"></i></div>' +
+      '<p class="hint">' + esc(d?.comment||'') + '</p></div>').join('') +
+    '<p style="font-size:.92rem"><b>Ringkasan:</b> ' + esc(data.summary||'') + '</p>' +
+    '<p style="font-size:.92rem"><b>Tips:</b> ' + esc(data.tips||'') + '</p></div>' +
+    ((data.issues||[]).length ? '<div class="card"><h3 style="font-size:.98rem">🔍 Perbaikan penting</h3>' + data.issues.slice(0,8).map(i =>
+      '<div class="diff"><div class="before">' + esc(i.before) + '</div><div class="after">✓ ' + esc(i.after) + '</div><div class="why">💡 ' + esc(i.why) + '</div></div>').join('') + '</div>' : '') +
+    (data.improved ? '<div class="card"><h3 style="font-size:.98rem">✨ Versi perbaikan (paragraf terlemah)</h3><p style="font-size:.94rem;font-style:italic">' + esc(data.improved) + '</p>' +
+    '<div class="row" style="margin-top:8px"><button class="btn btn-ghost btn-sm" id="esTts">🔊 Dengarkan</button></div></div>' : '');
+    const ttsBtn = $('#esTts');
+    if (ttsBtn) ttsBtn.addEventListener('click', e2 => withLoading(e2.currentTarget, () => ttsSpeak(data.improved), 'Memutar…').catch(toastErr));
+  }, 'AI menilai essay…').catch(er => { if (er.message !== 'skip') $('#esErr').innerHTML = '<div class="diff" style="border-left-color:var(--danger)"><div class="why">⚠️ ' + esc(er.message) + '</div></div>'; }));
+}
+
+/* ================================================================
+   VIEW: VOCABULARY — SRS Leitner 5-box + kartu AI-generated
+   ================================================================ */
+const SRS_INTERVALS = [1, 2, 4, 7, 15];
+let rev = null;
+VIEWS.vocab = v => {
+  if (rev) return renderReview(v);
+  const due = state.vocab.filter(w => (w.due||'') <= todayKey());
+  const mastered = state.vocab.filter(w => w.box >= 4).length;
+  v.innerHTML =
+  '<h2 class="sec-title">🃏 Vocabulary Builder</h2>' +
+  '<p class="sec-sub">Kartu kata dibuat AI, dijadwalkan <b>Spaced Repetition Leitner 5-box</b> (interval 1→2→4→7→15 hari).</p>' +
+  '<div class="grid3">' +
+  '<div class="stat-mini"><b>' + state.vocab.length + '</b><span>total kartu</span></div>' +
+  '<div class="stat-mini"><b>' + due.length + '</b><span>jatuh tempo hari ini</span></div>' +
+  '<div class="stat-mini"><b>' + mastered + '</b><span>dikuasai (box 4+)</span></div></div>' +
+  '<div class="card" style="margin-top:14px"><h3 style="font-size:.98rem">➕ Tambah kartu</h3>' +
+  '<div class="field"><label class="label">Topik (untuk AI)</label><div class="seg" id="vbTopic">' +
+  ['Academic','Daily','Technology','Business','Environment'].map((t,i) => '<button data-t="' + t + '" class="' + (i===0?'on':'') + '">' + t + '</button>').join('') + '</div></div>' +
+  '<button class="btn btn-primary btn-block" id="vbGen">🤖 Generate 10 kata via AI</button>' +
+  '<div class="row" style="margin-top:10px;align-items:flex-end">' +
+  '<div class="grow"><label class="label">… atau tambah manual</label><input class="input" id="vbWord" placeholder="word"></div>' +
+  '<div class="grow"><input class="input" id="vbMean" placeholder="arti (Indonesia)"></div>' +
+  '<button class="btn btn-ghost" id="vbAdd">➕</button></div>' +
+  '<div id="vbErr"></div></div>' +
+  (due.length ? '<button class="btn btn-teal btn-block" id="vbReview">▶️ Review ' + due.length + ' kartu (SRS)</button>' :
+    '<div class="card card-tight" style="text-align:center;color:var(--muted)">🎉 Tidak ada kartu jatuh tempo hari ini. Generate kata baru atau kembali besok!</div>') +
+  (state.vocab.length >= 4 ? '<button class="btn btn-ghost btn-block" id="vbQuiz" style="margin-top:10px">⚡ Quiz cepat (pilih arti)</button>' : '') +
+  '<div class="card" style="margin-top:14px"><h3 style="font-size:.98rem">📋 Daftar kartu (' + state.vocab.length + ')</h3><div id="vbList"></div></div>';
+  segToggle('vbTopic');
+  $('#vbGen').addEventListener('click', e => withLoading(e.currentTarget, async () => {
+    const topic = $('#vbTopic .on').dataset.t;
+    const lv = state.profile.level || 'B1';
+    const existing = new Set(state.vocab.map(w => w.word.toLowerCase()));
+    const data = await aiJSON('You create vocabulary flashcards for Indonesian English learners.',
+      `Create 10 vocabulary cards: topic "${topic}", CEFR level ${lv}, useful for TOEFL/IELTS & academic English.
+Schema: {"cards":[{"word":"...","ipa":"/.../","meaning":"arti dalam bahasa Indonesia","example":"English example sentence","synonym":"...","antonym":"...","level":"B1"}]}
+Words must NOT repeat these existing words: ${[...existing].slice(0,80).join(', ')||'(none)'}.`,
+      { temperature:0.9, maxTokens:2200 });
+    const cards = (data.cards||[]).filter(c => c && c.word && !existing.has(String(c.word).toLowerCase()));
+    if (!cards.length) throw new Error('Tidak ada kata baru yang dihasilkan (semua sudah ada?). Coba topik lain.');
+    patchState(s => { cards.forEach(c => s.vocab.push({
+      id:uid(), word:c.word, ipa:c.ipa||'', meaning:c.meaning||'', example:c.example||'',
+      synonym:c.synonym||'', antonym:c.antonym||'', level:c.level||lv, box:1, due:todayKey(), stats:{ c:0, w:0 } })); });
+    awardXP(10, 'menambah ' + cards.length + ' kartu baru');
+    toast(cards.length + ' kartu baru ditambahkan ✅', 'ok');
+    render();
+  }, 'AI membuat kartu…').catch(er => { $('#vbErr').innerHTML = '<div class="diff" style="border-left-color:var(--danger)"><div class="why">⚠️ ' + esc(er.message) + '</div></div>'; }));
+  $('#vbAdd').addEventListener('click', () => {
+    const w = $('#vbWord').value.trim(), m = $('#vbMean').value.trim();
+    if (!w || !m) { toast('Isi kata & arti', 'warn'); return; }
+    patchState(s => { s.vocab.push({ id:uid(), word:w, ipa:'', meaning:m, example:'', synonym:'', antonym:'', level:'-', box:1, due:todayKey(), stats:{ c:0, w:0 } }); });
+    toast('Kartu ditambahkan ✅', 'ok');
+    render();
+  });
+  if ($('#vbReview')) $('#vbReview').addEventListener('click', () => {
+    const due = state.vocab.filter(w => (w.due||'') <= todayKey()).sort(() => Math.random()-0.5);
+    rev = { ids:due.map(w => w.id), i:0, flipped:false, correct:0 };
+    render();
+  });
+  if ($('#vbQuiz')) $('#vbQuiz').addEventListener('click', () => {
+    rev = { quiz:true, ids:state.vocab.slice().sort(() => Math.random()-0.5).slice(0,6).map(w => w.id), i:0, flipped:false, correct:0 };
+    render();
+  });
+  const list = $('#vbList');
+  if (!state.vocab.length) list.innerHTML = '<p class="empty"><div class="big">🃏</div>Belum ada kartu. Generate kata baru di atas!</p>';
+  else list.innerHTML = state.vocab.slice().reverse().map(w =>
+    '<div class="row between" style="padding:9px 0;border-bottom:1px solid var(--border)">' +
+    '<span style="font-size:.9rem"><b>' + esc(w.word) + '</b> <span class="mono" style="color:var(--muted)">' + esc(w.ipa) + '</span><br><span style="font-size:.8rem;color:var(--muted)">' + esc(w.meaning) + '</span></span>' +
+    '<span class="row" style="gap:6px"><span class="pill gray">box ' + w.box + '</span>' +
+    '<button class="btn btn-ghost btn-sm" data-tts="' + w.id + '">🔊</button>' +
+    '<button class="btn btn-ghost btn-sm" data-del="' + w.id + '" style="color:var(--danger)">🗑</button></span></div>').join('');
+  $$('[data-tts]').forEach(b => b.addEventListener('click', () => {
+    const w = state.vocab.find(x => x.id === b.dataset.tts);
+    withLoading(b, () => ttsSpeak(w.word + '. ' + w.example), '…').catch(toastErr);
+  }));
+  $$('[data-del]').forEach(b => b.addEventListener('click', async () => {
+    const w = state.vocab.find(x => x.id === b.dataset.del);
+    if (await askConfirm('Hapus kartu?', 'Kata <b>' + esc(w.word) + '</b> akan dihapus dari koleksi.', 'Hapus')) {
+      patchState(s => { s.vocab = s.vocab.filter(x => x.id !== b.dataset.del); });
+      render();
+    }
+  }));
+};
+function renderReview(v){
+  const isQuiz = !!rev.quiz;
+  if (rev.i >= rev.ids.length) {
+    const acc = Math.round(rev.correct/rev.ids.length*100);
+    v.innerHTML =
+    '<h2 class="sec-title">' + (isQuiz ? '⚡ Hasil Quiz' : '🃏 Sesi Review Selesai') + '</h2>' +
+    '<div class="card scorebox"><b>' + rev.correct + '/' + rev.ids.length + '</b><span style="color:var(--muted)">' + (isQuiz ? 'jawaban benar' : 'kartu diingat') + '</span></div>' +
+    '<p class="hint" style="text-align:center">' + (isQuiz ? 'Quiz tidak mengubah jadwal SRS.' : 'Kartu benar naik box (jadwal makin renggang), kartu salah kembali ke box 1.') + '</p>' +
+    '<div class="row"><button class="btn btn-primary grow" id="rvDone">Selesai</button></div>';
+    $('#rvDone').addEventListener('click', () => { rev = null; render(); });
+    return;
+  }
+  const w = state.vocab.find(x => x.id === rev.ids[rev.i]);
+  if (!w) { rev.i++; return renderReview(v); }
+  if (isQuiz) {
+    const others = state.vocab.filter(x => x.id !== w.id).sort(() => Math.random()-0.5).slice(0,3).map(x => x.meaning);
+    const opts = [w.meaning, ...others].sort(() => Math.random()-0.5);
+    v.innerHTML =
+    '<h2 class="sec-title">⚡ Quiz</h2>' +
+    '<div class="qbar"><div class="track"><i style="width:' + ((rev.i+1)/rev.ids.length*100) + '%"></i></div><span class="n">' + (rev.i+1) + '/' + rev.ids.length + '</span></div>' +
+    '<div class="card"><p class="qprompt">Arti dari <b style="color:var(--primary);font-size:1.3rem">' + esc(w.word) + '</b> adalah…</p>' +
+    '<div id="rzOpts"></div><div id="rzExpl"></div></div>';
+    opts.forEach((m,i) => {
+      const b = document.createElement('button');
+      b.className = 'qopt';
+      b.innerHTML = esc(m);
+      b.addEventListener('click', () => {
+        [...$('#rzOpts').children].forEach(x => x.disabled = true);
+        const ok = m === w.meaning;
+        if (ok) rev.correct++;
+        b.classList.add(ok ? 'correct' : 'wrong');
+        $('#rzExpl').innerHTML = '<div class="expl">' + (ok ? '✅ Benar! ' : '❌ Jawaban: ' + esc(w.meaning) + '. ') + esc(w.example||'') + '</div>' +
+        '<div class="row"><button class="btn btn-primary btn-sm" id="rzNext">Lanjut →</button></div>';
+        $('#rzNext').addEventListener('click', () => { rev.i++; render(); });
+      });
+      $('#rzOpts').appendChild(b);
+    });
+    return;
+  }
+  v.innerHTML =
+  '<h2 class="sec-title">🃏 Review SRS</h2>' +
+  '<div class="qbar"><div class="track"><i style="width:' + ((rev.i+1)/rev.ids.length*100) + '%"></i></div><span class="n">' + (rev.i+1) + '/' + rev.ids.length + '</span></div>' +
+  '<div class="flashzone"><div class="flashcard ' + (rev.flipped ? 'flipped' : '') + '" id="rvCard">' +
+  '<div class="inner">' +
+  '<div class="fface"><span class="pill gray">box ' + w.box + ' · ' + esc(w.level||'-') + '</span>' +
+  '<div class="fword">' + esc(w.word) + '</div><div class="fmeta">' + esc(w.ipa) + '</div>' +
+  '<button class="btn btn-ghost btn-sm" id="rvTts">🔊 Pelafalan</button>' +
+  '<span class="hint">klik kartu untuk membalik</span></div>' +
+  '<div class="fface back"><div class="fword" style="font-size:1.2rem">' + esc(w.word) + '</div>' +
+  '<div class="fmeta"><b>' + esc(w.meaning) + '</b><br>' + esc(w.example||'') +
+  (w.synonym ? '<br><b>Sinonim:</b> ' + esc(w.synonym) : '') + (w.antonym ? ' · <b>Antonim:</b> ' + esc(w.antonym) : '') + '</div></div>' +
+  '</div></div></div>' +
+  '<div class="row" style="justify-content:center;gap:12px;margin-bottom:30px">' +
+  '<button class="btn btn-danger" id="rvWrong">✗ Salah</button>' +
+  '<button class="btn btn-ghost" id="rvFlip">↻ Balik</button>' +
+  '<button class="btn btn-primary" id="rvRight">✓ Benar</button></div>';
+  $('#rvCard').addEventListener('click', () => { rev.flipped = !rev.flipped; $('#rvCard').classList.toggle('flipped', rev.flipped); });
+  $('#rvFlip').addEventListener('click', () => { rev.flipped = !rev.flipped; $('#rvCard').classList.toggle('flipped', rev.flipped); });
+  $('#rvTts').addEventListener('click', e => { e.stopPropagation(); withLoading(e.currentTarget, () => ttsSpeak(w.word + '. ' + w.example), '…').catch(toastErr); });
+  const next = ok => {
+    patchState(s => {
+      const card = s.vocab.find(x => x.id === w.id);
+      if (ok) { card.box = Math.min(card.box+1, 5); card.stats.c++; }
+      else { card.box = 1; card.stats.w++; }
+      const d = new Date(); d.setDate(d.getDate() + SRS_INTERVALS[card.box-1]);
+      card.due = todayKey(d);
+    });
+    if (ok) rev.correct++;
+    rev.i++;
+    if (rev.i % 5 === 0 && ok) awardXP(5, 'SRS streak review');
+    render();
+  };
+  $('#rvRight').addEventListener('click', () => next(true));
+  $('#rvWrong').addEventListener('click', () => next(false));
+}
+/* ================================================================
+   VIEW: AI TUTOR (chat nyata via provider)
+   ================================================================ */
+VIEWS.tutor = v => {
+  if (!state.settings.apiKey) { viewNoKey(v, 'AI Tutor'); return; }
+  const msgs = state.tutor;
+  v.innerHTML =
+  '<div class="row between"><h2 class="sec-title">🎓 AI Tutor</h2>' +
+  '<button class="btn btn-ghost btn-sm" id="tuClear">🗑 Bersihkan</button></div>' +
+  '<p class="sec-sub">Dosen virtual 24/7 — tanya grammar, minta soal, simulasi wawancara. Mode bahasa: <b>' + ({ id:'Indonesia', en:'English', bi:'Bilingual' }[state.settings.langMode]) + '</b> (ubah di Pengaturan).</p>' +
+  '<div class="chatbox"><div class="chatlog" id="tuLog">' +
+  (msgs.length ? msgs.map(m => '<div class="bubble ' + (m.role === 'user' ? 'user' : 'bot') + '">' + mdLite(m.content) + '</div>').join('') :
+  '<div class="bubble bot">Halo' + (state.profile.name ? ' ' + esc(state.profile.name) : '') + '! 👋 Aku AI Tutor-mu. Coba: <span class="en">"Explain the difference between present perfect and past simple"</span>, atau minta soal, atau simulasi wawancara beasiswa.</div>') +
+  '</div>' +
+  '<form class="chatin" id="tuForm"><input id="tuInput" placeholder="Tanya apa saja…" autocomplete="off" maxlength="1000">' +
+  '<button class="btn btn-primary btn-sm" id="tuSend" type="submit">Kirim</button></form></div>' +
+  '<div class="row" style="margin-top:12px;gap:7px" id="tuSug">' +
+  ['Explain gerund vs infinitive', 'Buat 5 soal TOEFL structure', 'Simulasikan wawancara LPDP', 'Tips meningkatkan listening cepat'].map(s => '<button class="btn btn-ghost btn-sm tuSug">' + esc(s) + '</button>').join('') + '</div>';
+  const log = $('#tuLog');
+  log.scrollTop = log.scrollHeight;
+  $$('.tuSug').forEach(b => b.addEventListener('click', () => { $('#tuInput').value = b.textContent; $('#tuForm').requestSubmit(); }));
+  $('#tuClear').addEventListener('click', async () => {
+    if (await askConfirm('Bersihkan riwayat chat?', 'Riwayat percakapan dengan tutor dihapus.', 'Bersihkan')) {
+      patchState(s => { s.tutor = []; });
+      render();
+    }
+  });
+  $('#tuForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const input = $('#tuInput');
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    patchState(s => { s.tutor.push({ role:'user', content:text, at:Date.now() }); });
+    log.insertAdjacentHTML('beforeend', '<div class="bubble user">' + esc(text) + '</div>');
+    log.scrollTop = log.scrollHeight;
+    const typ = document.createElement('div');
+    typ.className = 'typing';
+    typ.innerHTML = '<i></i><i></i><i></i>';
+    log.appendChild(typ);
+    log.scrollTop = log.scrollHeight;
+    try {
+      const history = state.tutor.slice(-16).map(m => ({ role:m.role, content:m.content }));
+      const reply = await aiChat([{ role:'system', content: aiSystemPrompt() + ' You can use light markdown (bold, lists).' }, ...history], { temperature:0.8, maxTokens:1600 });
+      patchState(s => { s.tutor.push({ role:'assistant', content:reply, at:Date.now() }); });
+      typ.remove();
+      log.insertAdjacentHTML('beforeend', '<div class="bubble bot">' + mdLite(reply) + '</div>');
+      log.scrollTop = log.scrollHeight;
+    } catch (er) {
+      typ.remove();
+      log.insertAdjacentHTML('beforeend', '<div class="bubble bot">⚠️ ' + esc(er.message) + '</div>');
+      log.scrollTop = log.scrollHeight;
+    }
+  });
+};
+function mdLite(s){
+  let h = esc(s);
+  h = h.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>');
+  h = h.replace(/`([^`]+)`/g, '<span class="mono">$1</span>');
+  h = h.replace(/^### (.+)$/gm, '<b>$1</b>').replace(/^## (.+)$/gm, '<b>$1</b>');
+  h = h.replace(/^- (.+)$/gm, '• $1');
+  h = h.replace(/\n/g, '<br>');
+  return h;
+}
+
+/* ================================================================
+   VIEW: PROFIL & ACHIEVEMENTS
+   ================================================================ */
+const BADGES = [
+  { id:'first_lesson', icon:'🚩', title:'First Lesson', desc:'Selesaikan latihan pertama', check:() => ['listening','reading','speaking','grammar','essay','challenges'].some(k => state.practice[k].length) },
+  { id:'streak3',      icon:'🔥', title:'Streak 3 Hari', desc:'Belajar 3 hari berturut-turut', check:() => state.gamify.streak >= 3 },
+  { id:'streak7',      icon:'🔥', title:'Streak 7 Hari', desc:'Belajar 7 hari berturut-turut', check:() => state.gamify.streak >= 7 },
+  { id:'vocab25',      icon:'📚', title:'25 Kartu Kata', desc:'Kumpulkan 25 kartu vocabulary', check:() => state.vocab.length >= 25 },
+  { id:'vocab100',     icon:'📚', title:'100 Kartu Kata', desc:'Kumpulkan 100 kartu vocabulary', check:() => state.vocab.length >= 100 },
+  { id:'speak85',      icon:'🎙️', title:'Speaking Master', desc:'Skor speaking 85+', check:() => state.practice.speaking.some(s => s.score >= 85) },
+  { id:'roadmap25',    icon:'🗺️', title:'25 Hari Roadmap', desc:'Selesaikan 25 hari roadmap', check:() => state.roadmap && state.roadmap.days.filter(d => d.tasks.every(t => t.done)).length >= 25 },
+  { id:'sim1',         icon:'⏱️', title:'TOEFL Sim pertama', desc:'Selesaikan satu simulasi TOEFL penuh', check:() => state.practice.sims.length >= 1 },
+  { id:'toefl_ready',  icon:'🏆', title:'TOEFL Ready', desc:'Prediksi iBT capai target', check:() => { const avg = SKILLS.reduce((a,k) => a+(state.progress[k]||0),0)/6; return state.profile.targetToefl && Math.round(avg*1.2) >= Math.round(state.profile.targetToefl*0.833); } },
+];
+function checkBadges(){
+  BADGES.forEach(b => {
+    if (!state.gamify.badges.includes(b.id) && b.check()) {
+      patchState(s => { s.gamify.badges.push(b.id); s.gamify.xp += 25; });
+      toast('🏅 Badge baru: <b>' + b.title + '</b> (+25 XP)', 'ok', 6000);
+    }
+  });
+}
+VIEWS.profile = v => {
+  const p = state.profile, g = state.gamify;
+  const daysLeft = p.examDate ? Math.round((new Date(p.examDate) - new Date(todayKey() + 'T00:00:00')) / 86400000) : null;
+  v.innerHTML =
+  '<h2 class="sec-title">👤 Profil</h2>' +
+  '<div class="card"><div class="grid2">' +
+  '<div class="field"><label class="label">Nama</label><input class="input" id="pfName" value="' + esc(p.name) + '"></div>' +
+  '<div class="field"><label class="label">Target TOEFL iBT</label><input class="input" id="pfTarget" type="number" min="40" max="120" value="' + (p.targetToefl||100) + '"></div>' +
+  '<div class="field"><label class="label">Tanggal ujian</label><input class="input" id="pfDate" type="date" value="' + esc(p.examDate) + '"></div>' +
+  '<div class="field"><label class="label">Level CEFR</label><input class="input" value="' + esc(p.level||'—') + '" disabled></div></div>' +
+  (daysLeft !== null && daysLeft >= 0 ? '<span class="pill amber">⏳ ' + daysLeft + ' hari menuju ujian</span>' : '') +
+  '<button class="btn btn-primary btn-sm" id="pfSave" style="margin-top:8px">💾 Simpan profil</button></div>' +
+  '<div class="grid3">' +
+  '<div class="stat-mini"><b>⚡ ' + g.xp + '</b><span>XP</span></div>' +
+  '<div class="stat-mini"><b>🔥 ' + g.streak + '</b><span>streak</span></div>' +
+  '<div class="stat-mini"><b>🏅 ' + g.badges.length + '/' + BADGES.length + '</b><span>badge</span></div></div>' +
+  '<div class="card" style="margin-top:14px;text-align:center"><h3 style="font-size:1rem">Peta Kemampuan</h3>' + radarSVG(skillValues()) + '</div>' +
+  '<div class="card"><h3 style="font-size:1rem">🏅 Achievements</h3><div class="grid3">' +
+  BADGES.map(b => {
+    const has = g.badges.includes(b.id);
+    return '<div class="stat-mini" style="opacity:' + (has ? 1 : .45) + '"><b style="font-size:1.3rem">' + b.icon + '</b><span style="font-weight:700;color:var(--text)">' + b.title + '</span><span>' + (has ? '✅ diraih' : b.desc) + '</span></div>';
+  }).join('') + '</div></div>' +
+  '<div class="card"><h3 style="font-size:1rem">📜 Aktivitas terakhir</h3>' +
+  (() => {
+    const items = [
+      ...state.practice.sims.map(h => ({ d:h.date, t:'Simulasi TOEFL — ' + h.ibt + ' iBT' })),
+      ...state.practice.speaking.map(h => ({ d:h.date, t:'Speaking — ' + h.score + (h.scenario ? ' (' + h.scenario + ')' : '') })),
+      ...state.practice.reading.map(h => ({ d:h.date, t:'Reading — ' + h.score + '%' })),
+      ...state.practice.listening.map(h => ({ d:h.date, t:'Listening — ' + h.score + '%' })),
+      ...state.practice.essay.map(h => ({ d:h.date, t:'Essay — Band ' + h.band })),
+      ...state.practice.grammar.map(h => ({ d:h.date, t:'Grammar check — ' + h.score })),
+      ...state.practice.challenges.map(h => ({ d:h.date, t:'Daily Challenge — ' + h.score + '%' })),
+    ].sort((a,b) => b.d.localeCompare(a.d)).slice(0,10);
+    return items.length ? items.map(i => '<div class="row between" style="padding:7px 0;border-bottom:1px solid var(--border)"><span style="font-size:.85rem">' + esc(i.t) + '</span><span style="font-size:.76rem;color:var(--muted)">' + fmtDate(i.d.slice(0,10)) + '</span></div>').join('') : '<p class="empty">Belum ada aktivitas. Mulai dari Daily Challenge!</p>';
+  })() + '</div>' +
+  '<div class="card"><h3 style="font-size:1rem">⚙️ Data</h3>' +
+  '<div class="row"><button class="btn btn-ghost btn-sm" data-nav="settings">Pengaturan &amp; Sinkronisasi</button>' +
+  '<button class="btn btn-danger btn-sm" id="pfReset">🗑 Reset semua progres</button></div>' +
+  '<p class="hint">Data tersimpan di browser ini (localStorage). Aktifkan sinkronisasi Supabase di Pengaturan untuk backup cloud.</p></div>';
+  $('#pfSave').addEventListener('click', e => withLoading(e.currentTarget, () => {
+    patchState(s => {
+      s.profile.name = $('#pfName').value.trim() || s.profile.name;
+      s.profile.targetToefl = clamp(+$('#pfTarget').value || 100, 40, 120);
+      s.profile.examDate = $('#pfDate').value;
+    });
+    toast('Profil tersimpan ✅', 'ok');
+  }, 'Menyimpan…'));
+  $('#pfReset').addEventListener('click', async () => {
+    if (!await askConfirm('Reset SEMUA progres?', 'Level, roadmap, vocabulary, XP, badge, histori — semuanya dihapus permanen dari browser ini. Profil & pengaturan API key dipertahankan.', 'Ya, reset')) return;
+    const keep = state.settings;
+    state = structuredClone(DEFAULT_STATE);
+    state.settings = keep;
+    saveState(); renderTopbar(); nav('home');
+    toast('Semua progres direset ♻️', 'ok');
+  });
+};
+
+/* ================================================================
+   PENGATURAN (modal) — provider, TTS, STT, bahasa, Supabase, data
+   ================================================================ */
+function openSettings(){
+  const s = state.settings, p = PROVIDERS[s.provider] || PROVIDERS.openai;
+  openModal('<h3>⚙️ Pengaturan</h3>' +
+  '<div class="field"><label class="label">Provider AI</label><select class="select" id="stProvider">' +
+  Object.entries(PROVIDERS).map(([k,pp]) => '<option value="'+k+'"'+(k===s.provider?' selected':'')+'>'+pp.label+'</option>').join('') + '</select></div>' +
+  '<div class="field"><label class="label">Model</label><input class="input" id="stModel" value="' + esc(s.model) + '" list="stModels"><datalist id="stModels">' + p.models.map(m => '<option value="'+m+'">').join('') + '</datalist>' +
+  '<div class="hint" id="stKeyUrl">Get key: <a href="' + p.keyUrl + '" target="_blank" rel="noopener">' + p.keyUrl + '</a> · model bisa diketik bebas (mis. versi terbaru)</div></div>' +
+  '<div class="field"><label class="label">API Key</label><input class="input" id="stKey" type="password" value="' + esc(s.apiKey) + '" autocomplete="off"></div>' +
+  '<div class="row"><button class="btn btn-ghost btn-sm" id="stTest">🔌 Test koneksi</button><span id="stTestOut" style="font-size:.82rem;color:var(--muted)"></span></div>' +
+  '<hr style="border:0;border-top:1px solid var(--border);margin:14px 0">' +
+  '<h3 style="font-size:.95rem">🔊 Text-to-Speech</h3>' +
+  '<div class="field"><label class="label">Mesin TTS</label><div class="seg" id="stTtsE">' +
+  '<button data-e="browser" class="' + (s.ttsEngine==='browser'?'on':'') + '">Browser (gratis)</button><button data-e="openai" class="' + (s.ttsEngine==='openai'?'on':'') + '">OpenAI TTS (natural)</button></div></div>' +
+  '<div class="field" id="stTtsVoiceWrap" style="' + (s.ttsEngine==='browser'?'':'display:none') + '"><label class="label">Suara browser (English)</label><select class="select" id="stTtsVoice">' +
+  '<option value="">Auto</option>' + ttsVoices.map(vv => '<option value="' + esc(vv.voiceURI) + '"' + (s.ttsVoice===vv.voiceURI?' selected':'') + '>' + esc(vv.name) + ' (' + esc(vv.lang) + ')</option>').join('') + '</select></div>' +
+  '<div class="field" id="stTtsOaiWrap" style="' + (s.ttsEngine==='openai'?'':'display:none') + '"><label class="label">Suara OpenAI</label><div class="seg" id="stTtsOai">' +
+  ['alloy','echo','fable','onyx','nova','shimmer'].map(x => '<button data-v="' + x + '" class="' + (s.ttsOpenAIVoice===x?'on':'') + '">' + x + '</button>').join('') + '</div></div>' +
+  '<div class="field"><label class="label">Kecepatan: <b id="stRateV">' + s.ttsRate + '×</b></label><input type="range" id="stRate" min="0.5" max="1.5" step="0.05" value="' + s.ttsRate + '" style="width:100%"></div>' +
+  '<h3 style="font-size:.95rem">🎙️ Speech-to-Text</h3>' +
+  '<div class="field"><div class="seg" id="stStt">' +
+  '<button data-e="auto" class="' + (s.sttEngine==='auto'?'on':'') + '">Auto</button><button data-e="web" class="' + (s.sttEngine==='web'?'on':'') + '">Web Speech</button><button data-e="whisper" class="' + (s.sttEngine==='whisper'?'on':'') + '">Whisper (OpenAI)</button></div>' +
+  '<div class="hint">Auto: Web Speech bila tersedia (Chrome/Edge), fallback Whisper. Butuh https + izin mikrofon.</div></div>' +
+  '<h3 style="font-size:.95rem">🌐 Bahasa &amp; Tema</h3>' +
+  '<div class="field"><label class="label">Bahasa respons AI</label><div class="seg" id="stLang">' +
+  '<button data-m="id" class="' + (s.langMode==='id'?'on':'') + '">Indonesia</button><button data-m="en" class="' + (s.langMode==='en'?'on':'') + '">English</button><button data-m="bi" class="' + (s.langMode==='bi'?'on':'') + '">Bilingual</button></div></div>' +
+  '<div class="field"><label class="label">Tema</label><div class="seg" id="stTheme">' +
+  '<button data-t="light" class="' + (s.theme==='light'?'on':'') + '">☀️ Terang</button><button data-t="dark" class="' + (s.theme==='dark'?'on':'') + '">🌙 Gelap</button></div></div>' +
+  '<hr style="border:0;border-top:1px solid var(--border);margin:14px 0">' +
+  '<h3 style="font-size:.95rem">☁️ Sinkronisasi Supabase (opsional)</h3>' +
+  '<p class="hint">Backup & sinkron progres antar perangkat. Buat tabel berikut di Supabase (SQL Editor):</p>' +
+  '<code class="sql">create table if not exists ' + esc(s.supabase.table) + ' (\n  user_key text primary key,\n  payload jsonb not null default \'{}\'::jsonb,\n  updated_at timestamptz not null default now()\n);\nalter table ' + esc(s.supabase.table) + ' enable row level security;\ncreate policy "anon access" on ' + esc(s.supabase.table) + ' for all to anon\n  using (true) with check (true);</code>' +
+  '<p class="hint">⚠️ Policy anon: siapa pun yang punya anon key + user_key-mu bisa baca/tulis data ini — cocok untuk sinkronisasi pribadi, gunakan user_key yang unik & rahasia.</p>' +
+  '<div class="field"><label class="label">Project URL</label><input class="input" id="stSbUrl" placeholder="https://xxxx.supabase.co" value="' + esc(s.supabase.url) + '"></div>' +
+  '<div class="grid2"><div class="field"><label class="label">Anon key</label><input class="input" id="stSbKey" type="password" value="' + esc(s.supabase.anonKey) + '"></div>' +
+  '<div class="field"><label class="label">Sync user_key</label><input class="input" id="stSbUser" placeholder="cth. andi-scholar-2026" value="' + esc(s.supabase.userKey) + '"></div></div>' +
+  '<div class="row"><button class="btn btn-ghost btn-sm" id="stSbPush">☁️⬆ Push data</button>' +
+  '<button class="btn btn-ghost btn-sm" id="stSbPull">☁️⬇ Pull data</button><span id="stSbOut" style="font-size:.82rem;color:var(--muted)"></span></div>' +
+  '<hr style="border:0;border-top:1px solid var(--border);margin:14px 0">' +
+  '<h3 style="font-size:.95rem">💾 Data lokal</h3>' +
+  '<div class="row"><button class="btn btn-ghost btn-sm" id="stExport">⬇ Export JSON</button>' +
+  '<button class="btn btn-ghost btn-sm" id="stImportBtn">⬆ Import JSON</button>' +
+  '<input type="file" id="stImport" accept="application/json" class="hidden"></div>' +
+  '<div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn btn-primary" id="stSave">💾 Simpan Pengaturan</button></div>');
+  // bindings
+  $('#stProvider').addEventListener('change', e => {
+    const pp = PROVIDERS[e.target.value];
+    $('#stModel').value = pp.models[0];
+    $('#stModels').innerHTML = pp.models.map(m => '<option value="' + m + '">').join('');
+    $('#stKeyUrl').innerHTML = 'Get key: <a href="' + pp.keyUrl + '" target="_blank" rel="noopener">' + pp.keyUrl + '</a>';
+  });
+  segToggle('stTtsE'); segToggle('stStt'); segToggle('stLang'); segToggle('stTheme'); segToggle('stTtsOai');
+  $('#stTtsE').addEventListener('click', () => {
+    const e = $('#stTtsE .on').dataset.e;
+    $('#stTtsVoiceWrap').style.display = e === 'browser' ? '' : 'none';
+    $('#stTtsOaiWrap').style.display = e === 'openai' ? '' : 'none';
+  });
+  $('#stRate').addEventListener('input', e => $('#stRateV').textContent = (+e.target.value).toFixed(2) + '×');
+  $('#stTest').addEventListener('click', e => withLoading(e.currentTarget, async () => {
+    applySettings();
+    const r = await aiTestConnection();
+    $('#stTestOut').innerHTML = '✅ ' + esc(r.reply) + ' (' + r.ms + ' ms)';
+  }, 'Mengetes…').catch(er => { $('#stTestOut').innerHTML = '❌ ' + esc(er.message); }));
+  $('#stSbPush').addEventListener('click', e => withLoading(e.currentTarget, async () => {
+    applySettings();
+    await sbPush();
+    $('#stSbOut').textContent = '✅ ter-push ' + new Date().toLocaleTimeString('id-ID');
+  }, 'Mengunggah…').catch(er => { $('#stSbOut').innerHTML = '❌ ' + esc(er.message); }));
+  $('#stSbPull').addEventListener('click', e => withLoading(e.currentTarget, async () => {
+    applySettings();
+    const remote = await sbPull();
+    Object.assign(state, remote);
+    saveState(); renderTopbar(); closeModal(); render();
+    toast('Data ter-pull dari cloud ✅', 'ok');
+  }, 'Mengunduh…').catch(er => { $('#stSbOut').innerHTML = '❌ ' + esc(er.message); }));
+  $('#stExport').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type:'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'scholar-english-ai-backup-' + todayKey() + '.json';
+    a.click();
+  });
+  $('#stImportBtn').addEventListener('click', () => $('#stImport').click());
+  $('#stImport').addEventListener('change', e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      try {
+        const incoming = JSON.parse(rd.result);
+        if (!incoming.profile) throw new Error('File bukan backup Scholar English AI');
+        state = Object.assign(structuredClone(DEFAULT_STATE), incoming);
+        saveState(); renderTopbar(); closeModal(); render();
+        toast('Data ter-import ✅', 'ok');
+      } catch (er) { toastErr(er); }
+    };
+    rd.readAsText(f);
+  });
+  $('#stSave').addEventListener('click', () => { applySettings(); closeModal(); render(); toast('Pengaturan tersimpan ✅', 'ok'); });
+  function applySettings(){
+    patchState(s => {
+      s.settings.provider = $('#stProvider').value;
+      s.settings.model = $('#stModel').value.trim() || PROVIDERS[s.settings.provider].models[0];
+      s.settings.apiKey = $('#stKey').value.trim();
+      s.settings.ttsEngine = $('#stTtsE .on').dataset.e;
+      s.settings.ttsVoice = $('#stTtsVoice')?.value || '';
+      s.settings.ttsOpenAIVoice = $('#stTtsOai .on').dataset.v;
+      s.settings.ttsRate = +$('#stRate').value;
+      s.settings.sttEngine = $('#stStt .on').dataset.e;
+      s.settings.langMode = $('#stLang .on').dataset.m;
+      s.settings.theme = $('#stTheme .on').dataset.t;
+      s.settings.supabase.url = $('#stSbUrl').value.trim().replace(/\/$/, '');
+      s.settings.supabase.anonKey = $('#stSbKey').value.trim();
+      s.settings.supabase.userKey = $('#stSbUser').value.trim();
+    });
+  }
+}
+VIEWS.settings = v => { v.innerHTML = ''; openSettings(); };
+VIEWS.onboarding = viewOnboarding;
+
+/* ================= SUPABASE SYNC (REST) ================= */
+async function sbHeaders(){
+  const sb = state.settings.supabase;
+  if (!sb.url || !sb.anonKey) throw new Error('Isi Supabase URL & anon key dulu di Pengaturan.');
+  if (!sb.userKey) throw new Error('Isi user_key dulu (pengenal unik untuk data-mu).');
+  return { 'apikey': sb.anonKey, 'Authorization': 'Bearer ' + sb.anonKey, 'Content-Type': 'application/json' };
+}
+async function sbPush(){
+  const sb = state.settings.supabase, h = await sbHeaders();
+  const payload = structuredClone(state);
+  delete payload.settings; // pengaturan (termasuk API key) tidak ikut ke cloud
+  const res = await fetchTimeout(sb.url + '/rest/v1/' + sb.table, {
+    method:'POST', headers: { ...h, 'Prefer':'resolution=merge-duplicates' },
+    body: JSON.stringify([{ user_key: sb.userKey, payload, updated_at: new Date().toISOString() }])
+  });
+  if (!res.ok) throw new Error('Supabase push error ' + res.status + ': ' + (await res.text().catch(() => '')).slice(0,200));
+  return true;
+}
+async function sbPull(){
+  const sb = state.settings.supabase, h = await sbHeaders();
+  const res = await fetchTimeout(sb.url + '/rest/v1/' + sb.table + '?user_key=eq.' + encodeURIComponent(sb.userKey) + '&select=payload&limit=1', { headers:h });
+  if (!res.ok) throw new Error('Supabase pull error ' + res.status + ': ' + (await res.text().catch(() => '')).slice(0,200));
+  const rows = await res.json();
+  if (!rows.length) throw new Error('Belum ada data di cloud untuk user_key "' + sb.userKey + '". Push dulu.');
+  const payload = rows[0].payload || {};
+  const keep = { settings: structuredClone(state.settings), version: state.version };
+  return Object.assign(payload, keep);
+}
+
+/* ================= BOOT ================= */
+renderTopbar();
+render();
+checkBadges();
+if (!state.settings.apiKey && !needsOnboarding()) {
+  toast('👋 Selamat datang kembali! Ingat: fitur AI butuh API key — cek <b>Pengaturan ⚙️</b> bila belum diatur.', 'info', 7000);
+}
+window.addEventListener('beforeunload', stopTTS);
+</script>
+</body>
+</html>
