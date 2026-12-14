@@ -257,6 +257,8 @@ kbd.rec{background:var(--danger);color:#fff;border-radius:8px;padding:3px 9px;fo
   .view{padding-bottom:100px}
 }
 </style>
+<!-- Supabase JS v2 (CDN) — Auth, REST (PostgREST) & Functions -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
@@ -288,53 +290,45 @@ kbd.rec{background:var(--danger);color:#fff;border-radius:8px;padding:3px 9px;fo
 
 <script>
 /* ================================================================
-   Scholar English AI — Aplikasi web satu file, SEMUA FITUR ONLINE.
-   ⚡ API key AI TERTANAM di bawah (SITE_CONFIG) — pengunjung TIDAK
-      PERLU memasukkan key apa pun. Semua orang langsung pakai AI.
-   👤 Multi-akun: Supabase Auth — tiap pengguna punya progres sendiri,
-      tersimpan di cloud + lokal (mode Tamu = lokal saja).
-   STT nyata: Web Speech API / Whisper · TTS nyata: Web Speech / OpenAI TTS
+   Scholar English AI — Website satu file, SEMUA FITUR ONLINE.
+   ☁️ ARSITEKTUR AI: Browser → Supabase Edge Function "gemini" → Gemini API.
+      API key Gemini HANYA ada di Supabase Secrets (GEMINI_API_KEY) —
+      tidak pernah ada di HTML/JS browser, LocalStorage, maupun konfigurasi publik.
+   👤 Multi-akun: Supabase Auth (supabase-js v2) — tiap pengguna punya
+      progres sendiri di cloud + lokal (mode Tamu = lokal saja).
+   STT nyata: Web Speech API · TTS nyata: Web Speech
    ================================================================ */
 /* ──────────────────────────────────────────────────────────────
    ⚠️ KONFIGURASI PEMILIK SITUS — cukup diisi SATU KALI di sini.
-   Ganti titik-titik dengan key milikmu (Groq gratis & cepat:
-   https://console.groq.com/keys). Pengunjung tidak melihat/memasukkan
-   key apa pun; key hanya terpakai di browser pengunjung saat memanggil
-   provider AI.
+   Yang diperlukan: URL proyek Supabase + publishable key (publik
+   by design), plus deploy Edge Function "gemini" dengan secret
+   GEMINI_API_KEY (lihat README). Tidak ada key rahasia di file ini.
    ────────────────────────────────────────────────────────────── */
 const SITE_CONFIG = {
   ai: {
-    provider: 'gemini',                       // 'openai' | 'gemini' | 'groq' | 'openrouter'
-    model:    'gemini-2.5-flash',             // diminta pemilik situs (lihat catatan README: model ini
-                                              // telah dipensiunkan Google utk key baru — website otomatis
-                                              // memakai pengganti via "fallbacks" di bawah, tanpa edit kode)
-    // Rantai pengganti otomatis bila model di atas 404/dipensiunkan (dihafal setelah sukses pertama).
-    fallbacks: ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-pro-latest', 'gemini-4-hydrogen'],
-    // API key Gemini Anda — untuk MODE WEBSITE statis (tanpa backend). Key hanya terpakai di
-    // browser pengunjung saat memanggil Gemini API langsung.
-    apiKey:   'AQ.Ab8RN6LCyMlT2z_a16IBcTnvtK_lEGiiJ5Rn_5gZX3pzW90RaA',
+    provider: 'gemini',                       // info tampilan (Pengaturan) — AI diproses di server
+    model:    'gemini-3.5-flash-lite',        // model yang dipakai Edge Function (atur di supabase/functions/gemini)
   },
   tts: {
-    engine: 'browser',                      // 'browser' (gratis, tanpa key) | 'openai' (butuh key openai di atas)
+    engine: 'browser',                      // TTS memakai suara browser (gratis, tanpa key)
   },
   supabase: {                               // untuk multi-akun (wajib diisi agar bisa Daftar/Masuk)
     url:     'https://aylhfjmpkohzmtfxylep.supabase.co',   // proyek Anda
     anonKey: 'sb_publishable_Z2f0PNfrlQ1gkJsG-c79eg_fnY1-hOT',        // publishable key (publik, aman di frontend)
     table:   'scholar_state',
-    edgeFn:  '',                            // MODE WEBSITE: kosong = AI dipanggil langsung dari browser.
-  },                                        // (opsional) isi 'ai-proxy' bila kelak deploy Edge Function — lihat supabase/functions/
+    edgeFn:  'gemini',                      // Edge Function AI — semua request AI diarahkan ke sini
+  },                                        // API key Gemini disimpan di Supabase Secrets: GEMINI_API_KEY
 };
+const SB = SITE_CONFIG.supabase;
+// Supabase client v2 (Auth + database + functions). Bila CDN gagal/konfigurasi kosong → null → mode tamu offline.
+const sb = (typeof supabase !== 'undefined' && cloudConfigured()) ? supabase.createClient(SB.url, SB.anonKey) : null;
 function aiConfigured(){
-  // true bila key direct masih tertanam, ATAU Edge Function dikonfigurasi (key di server)
-  return directKeyPresent() || (cloudConfigured() && !!SITE_CONFIG.supabase.edgeFn);
+  // AI aktif bila Supabase terkonfigurasi & Edge Function ditetapkan (key AI hanya di server)
+  return !!sb && !!SITE_CONFIG.supabase.edgeFn;
 }
 function cloudConfigured(){
   const s = SITE_CONFIG.supabase;
   return !!s.url && !/YOUR-/.test(s.url) && String(s.anonKey||'').length > 20 && !/YOUR_/.test(s.anonKey);
-}
-function aiConf(){
-  const p = SITE_CONFIG.ai.provider || 'openai';
-  return { provider: p, model: (p === 'gemini' ? geminiActiveModel() : null) || SITE_CONFIG.ai.model || PROVIDERS[p].models[0], apiKey: SITE_CONFIG.ai.apiKey };
 }
 /* ================= UTILS ================= */
 const $  = s => document.querySelector(s);
@@ -349,75 +343,33 @@ const SKILLS = ['Grammar','Vocabulary','Listening','Reading','Speaking','Writing
 const SKILL_HEX = { Grammar:'#2563EB', Vocabulary:'#14B8A6', Listening:'#8B5CF6', Reading:'#F59E0B', Speaking:'#EC4899', Writing:'#16A34A' };
 const CEFR_DESC = { A1:'Pemula — fokus basic grammar & kosakata harian.', A2:'Elementary — mulai bangun kalimat kompleks.', B1:'Intermediate — siap masuk materi akademik ringan.', B2:'Upper-intermediate — siap TOEFL/IELTS intensif.', C1:'Advanced — polish akurasi & academic writing.' };
 
-/* ================= AUTH MULTI-AKUN (Supabase) ================= */
+/* ================= AUTH MULTI-AKUN (Supabase JS v2) ================= */
 const AUTH = {
   user: null,        // {id, email, name} atau null (tamu)
-  get ready(){ return cloudConfigured(); },
-  anonHeaders(){ return { 'apikey': SITE_CONFIG.supabase.anonKey, 'Authorization': 'Bearer ' + SITE_CONFIG.supabase.anonKey, 'Content-Type': 'application/json' }; },
-  async init(){
-    if (!cloudConfigured()) return;
-    try {
-      const res = await fetchTimeout(SITE_CONFIG.supabase.url + '/auth/v1/user', { headers: this.anonHeaders() });
-      if (res.ok) {
-        const u = await res.json();
-        this.user = { id: u.id, email: u.email, name: u.user_metadata?.full_name || u.email.split('@')[0] };
-      }
-    } catch { /* offline: lanjut sebagai tamu */ }
+  get ready(){ return !!sb; },
+  _mapUser(u){ return { id: u.id, email: u.email, name: (u.user_metadata?.full_name || u.email.split('@')[0]) }; },
+  async init(){                 // cek sesi tersimpan (persist: true di createClient)
+    if (!sb) return;
+    try { const { data } = await sb.auth.getSession(); if (data?.session) this.user = this._mapUser(data.session.user); } catch {}
   },
   async signUp(email, password, name){
-    const body = { email, password, data: { full_name: name || '' } };
-    const res = await fetchTimeout(SITE_CONFIG.supabase.url + '/auth/v1/signup', {
-      method: 'POST', headers: this.anonHeaders(), body: JSON.stringify(body)
-    });
-    if (!res.ok) throw new Error(await readAuthError(res, 'Pendaftaran'));
-    const u = await res.json();
-    if (u.access_token) this.setSession(u);
-    else if (u.id) this.user = { id: u.id, email, name: name || email.split('@')[0] }; // butuh verifikasi email, belum ada sesi
+    const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name: name || '' } } });
+    if (error) throw new Error(authErrMsg('Pendaftaran', error));
+    if (data?.user) this.user = this._mapUser(data.user);
     return this.user;
   },
   async signIn(email, password){
-    const body = { email, password };
-    const res = await fetchTimeout(SITE_CONFIG.supabase.url + '/auth/v1/token?grant_type=password', {
-      method: 'POST', headers: this.anonHeaders(), body: JSON.stringify(body)
-    });
-    if (!res.ok) throw new Error(await readAuthError(res, 'Masuk'));
-    const u = await res.json();
-    this.setSession(u);
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) throw new Error(authErrMsg('Masuk', error.message));
+    this.user = this._mapUser(data.user);
     return this.user;
   },
-  setSession(u){
-    try { localStorage.setItem('sea_session', JSON.stringify({ token: u.access_token, refresh: u.refresh_token, expires: Date.now() + (u.expires_in || 3600) * 1000, user: { id: u.user.id, email: u.user.email, name: u.user.user_metadata?.full_name || u.user.email.split('@')[0] } })); } catch {}
-    this.user = { id: u.user.id, email: u.user.email, name: u.user.user_metadata?.full_name || u.user.email.split('@')[0] };
-    this._token = u.access_token;
-  },
   async signOut(){
-    const token = this._token || (JSON.parse(localStorage.getItem('sea_session') || '{}').token);
-    try { if (token) await fetchTimeout(SITE_CONFIG.supabase.url + '/auth/v1/logout', { method: 'POST', headers: { ...this.anonHeaders(), 'Authorization': 'Bearer ' + token } }); } catch {}
-    localStorage.removeItem('sea_session');
+    try { await sb.auth.signOut(); } catch {}
     this.user = null; this._token = null;
   },
-  async restoreSession(){
-    let s = null;
-    try { s = JSON.parse(localStorage.getItem('sea_session') || 'null'); } catch {}
-    if (!s || !s.token) return;
-    if (cloudConfigured()) {
-      try {
-        const res = await fetchTimeout(SITE_CONFIG.supabase.url + '/auth/v1/user', { headers: { ...this.anonHeaders(), 'Authorization': 'Bearer ' + s.token } });
-        if (res.ok) { const u = await res.json(); this.user = { id: u.id, email: u.email, name: u.user_metadata?.full_name || u.email.split('@')[0] }; this._token = s.token; return; }
-        if (res.status === 401 && s.refresh) return await this.refresh(s.refresh);  // token habis → auto refresh
-      } catch {}
-    }
-    // sesi lokal kedaluwarsa tanpa server — hapus
-    localStorage.removeItem('sea_session');
-  },
-  /* --- v2: refresh token otomatis + auto-logout saat sesi benar-benar habis --- */
-  async refresh(refreshToken){
-    const res = await fetchTimeout(SITE_CONFIG.supabase.url + '/auth/v1/token?grant_type=refresh_token', {
-      method: 'POST', headers: this.anonHeaders(), body: JSON.stringify({ refresh_token: refreshToken })
-    });
-    if (!res.ok) { this.sessionExpired(); return; }
-    this.setSession(await res.json());
-  },
+  /* v2: refresh token otomatis (supabase-js menangani autoRefresh) + auto-logout saat sesi habis */
+  async restoreSession(){ await this.init(); },
   async sessionExpired(){                      // auto-logout ramah: data lokal tetap utuh
     if (!this.user) return;
     clearTimeout(_cloudTimer); _cloudSaving = false;
@@ -428,17 +380,14 @@ const AUTH = {
   },
   /* --- v2: reset password via email --- */
   async resetPassword(email){
-    const res = await fetchTimeout(SITE_CONFIG.supabase.url + '/auth/v1/recover', {
-      method: 'POST', headers: this.anonHeaders(), body: JSON.stringify({ email })
-    });
-    if (!res.ok) throw new Error(await readAuthError(res, 'Reset password'));
+    const { error } = await sb.auth.resetPasswordForEmail(email);
+    if (error) throw new Error(authErrMsg('Reset password', error.message));
     return true;
   },
 };
-async function readAuthError(res, label){
-  let msg = '';
-  try { const j = await res.json(); msg = j.msg || j.message || j.error_description || JSON.stringify(j).slice(0,180); } catch { msg = ''; }
-  return label + ' gagal (' + res.status + '): ' + (msg || 'periksa email/password & koneksi.');
+function authErrMsg(label, e){
+  const raw = (e?.msg || e?.message || String(e || '')).slice(0, 180);
+  return label + ' gagal: ' + (raw || 'periksa email/password & koneksi.');
 }
 
 /* ================= STATE PER-AKUN ================= */
@@ -539,31 +488,30 @@ async function withLoading(btn, fn, label = 'Memproses…'){
 }
 
 /* ================================================================
-   LAPISAN AI NYATA — OpenAI · Gemini · Groq · OpenRouter
+   LAPISAN AI — SEMUA request via Supabase Edge Function "gemini"
+   Browser → Edge Function → Gemini API. API key Gemini hanya ada di
+   Supabase Secrets (GEMINI_API_KEY) — tidak pernah menyentuh browser.
    ================================================================ */
-const PROVIDERS = {
-  openai:     { label:'OpenAI',  ep:'https://api.openai.com/v1/chat/completions', compat:true,  models:['gpt-4o-mini','gpt-4o','gpt-4.1-mini'], keyUrl:'https://platform.openai.com/api-keys' },
-  gemini:     { label:'Google Gemini', ep:'https://generativelanguage.googleapis.com/v1beta/models', compat:false, models:['gemini-2.5-flash','gemini-3.5-flash','gemini-3.5-flash-lite','gemini-flash-latest','gemini-flash-lite-latest','gemini-pro-latest','gemini-4-hydrogen'], keyUrl:'https://aistudio.google.com/apikey' },
-  groq:       { label:'Groq',    ep:'https://api.groq.com/openai/v1/chat/completions', compat:true, models:['llama-3.3-70b-versatile','llama-3.1-8b-instant'], keyUrl:'https://console.groq.com/keys' },
-  openrouter: { label:'OpenRouter', ep:'https://openrouter.ai/api/v1/chat/completions', compat:true, models:['openai/gpt-4o-mini','google/gemini-2.0-flash-001','meta-llama/llama-3.3-70b-instruct'], keyUrl:'https://openrouter.ai/keys' },
+const EDGE_ERROR = {
+  noFn:   'AI belum aktif — Edge Function belum dideploy / nama fungsi salah. Pemilik situs: jalankan "supabase functions deploy gemini" (lihat README).',
+  noConf: 'AI belum dikonfigurasi oleh pemilik situs — isi SITE_CONFIG.supabase di index.html (lihat README).',
 };
 function fetchTimeout(url, opts = {}, ms = 180000){
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), ms);
   return fetch(url, { ...opts, signal: ctl.signal }).finally(() => clearTimeout(t));
 }
-async function readAPIError(res, fallback = ''){
+async function readEdgeError(res){
   let msg = '';
-  try { const j = await res.json(); msg = j?.error?.message || j?.message || JSON.stringify(j).slice(0,300); }
-  catch { msg = fallback.slice(0,300); }
-  if (res.status === 401) msg += ' — API key salah/kedaluwarsa.';
+  try { const j = await res.json(); msg = j?.error?.message || j?.error || j?.message || JSON.stringify(j).slice(0,300); } catch { msg = ''; }
+  if (res.status === 401) msg += ' — akses ditolak Edge Function (cek deploy & kunci akses).';
   if (res.status === 429) msg += ' — kuota/rate limit habis, tunggu sebentar.';
-  if (res.status === 404) msg += ' — model tidak tersedia untuk key ini; ganti model di SITE_CONFIG (index.html).';
-  return 'AI error ' + res.status + ': ' + msg;
+  if (res.status === 500 && /GEMINI_API_KEY/.test(msg)) msg += ' — pemilik situs: supabase secrets set GEMINI_API_KEY=...';
+  return 'AI error ' + res.status + ': ' + (msg || 'Edge Function gagal merespons.');
 }
 function netErrMsg(e){
   if (e.name === 'AbortError') return 'Koneksi ke AI timeout (jaringan lambat?). Coba lagi.';
-  return 'Gagal terhubung ke server AI (' + (e.message || e) + '). Periksa koneksi internet. Beberapa provider memblokir CORS dari file:// — jalankan via https (GitHub Pages/localhost).';
+  return 'Gagal terhubung ke server AI (' + (e.message || e) + '). Periksa koneksi internet. Edge Function harus diakses via https (GitHub Pages/Netlify/localhost).';
 }
 function aiSystemPrompt(){
   const mode = state.settings.langMode;
@@ -573,146 +521,29 @@ function aiSystemPrompt(){
   return base + ' Reply mainly in Bahasa Indonesia, but keep all English examples/phrases in English.';
 }
 async function aiChat(messages, opts = {}){
-  if (!aiConfigured()) throw new Error('AI belum dikonfigurasi oleh pemilik situs — deploy Edge Function ai-proxy atau isi SITE_CONFIG di index.html (lihat README).');
-  // Rute utama: Edge Function Supabase (API key AI hanya di server, tidak di frontend).
-  // Bila Edge Function belum dideploy / gagal → fallback direct provider bila key masih tertanam (mode transisi).
-  if (edgeFnAvailable()) {
-    try { return await aiEdge(messages, opts); }
-    catch (e) { if (!directKeyPresent()) throw e; }
-  }
-  const c = aiConf();
-  const p = PROVIDERS[c.provider];
-  try {
-    if (p.compat) return await aiChatOpenAICompat(p, c.model, messages, opts);
-    return await aiChatGemini(p, c.model, messages, opts);
-  } catch (e) {
-    if (e.name === 'TypeError') throw new Error(netErrMsg(e));
-    throw e;
-  }
-}
-function directKeyPresent(){
-  const k = String(SITE_CONFIG.ai.apiKey || '');
-  return k.length > 20 && !/YOUR_.*_HERE/.test(k);
-}
-function edgeFnAvailable(){
-  return cloudConfigured() && !!SITE_CONFIG.supabase.edgeFn && !sessionStorage.getItem('sea_edge_off');
-}
-async function aiEdge(messages, opts = {}){
+  // Rute satu-satunya: Edge Function Supabase "gemini" (key AI hanya di server).
+  if (!cloudConfigured()) throw new Error(EDGE_ERROR.noConf);
+  if (!SITE_CONFIG.supabase.edgeFn) throw new Error(EDGE_ERROR.noFn);
   const body = {
-    provider: SITE_CONFIG.ai.provider, model: geminiActiveModel() || SITE_CONFIG.ai.model,
     messages, temperature: opts.temperature ?? 0.7, maxTokens: opts.maxTokens ?? 4096, json: !!opts.json,
   };
   let res;
   try {
     res = await fetchTimeout(SITE_CONFIG.supabase.url + '/functions/v1/' + SITE_CONFIG.supabase.edgeFn, {
       method:'POST',
-      headers: { 'Content-Type':'application/json', 'apikey': SITE_CONFIG.supabase.anonKey, 'Authorization': 'Bearer ' + (AUTH._token || SITE_CONFIG.supabase.anonKey) },
+      headers: { 'Content-Type':'application/json', 'apikey': SB.anonKey, 'Authorization': 'Bearer ' + SB.anonKey },
       body: JSON.stringify(body),
     }, 120000);
   } catch (e) {
-    if (e.name === 'AbortError' || e instanceof TypeError) throw new Error('AI error 503: koneksi Edge Function gagal');
+    // penanganan error: Edge Function gagal merespons (offline/DNS/fungsi hilang/CORS)
+    if (e.name === 'AbortError' || e instanceof TypeError) throw new Error('AI error 503: Edge Function tidak merespons — ' + netErrMsg(e));
     throw e;
   }
-  if (!res.ok) throw new Error(await readAPIError(res, 'Edge Function'));
-  const data = await res.json();
-  if (!data.content) throw new Error('Respons AI kosong. Coba lagi.');
+  if (res.status === 404) throw new Error(EDGE_ERROR.noFn);
+  if (!res.ok) throw new Error(await readEdgeError(res));
+  const data = await res.json().catch(() => null);
+  if (!data || !data.content) throw new Error('Respons AI kosong. Coba lagi.');
   return data.content;
-}
-async function aiChatOpenAICompat(p, model, messages, opts){
-  const c = aiConf();
-  const body = { model, messages, temperature: opts.temperature ?? 0.7, max_tokens: Math.max(opts.maxTokens ?? 4096, 256) };
-  if (opts.json) body.response_format = { type:'json_object' };
-  const headers = { 'Content-Type':'application/json', 'Authorization':'Bearer ' + c.apiKey };
-  if (c.provider === 'openrouter') { headers['HTTP-Referer'] = location.origin; headers['X-Title'] = 'Scholar English AI'; }
-  let res = await fetchTimeout(p.ep, { method:'POST', headers, body: JSON.stringify(body) });
-  if (!res.ok && opts.json && res.status === 400) {
-    // provider/model tak mendukung response_format → coba tanpa
-    delete body.response_format;
-    res = await fetchTimeout(p.ep, { method:'POST', headers, body: JSON.stringify(body) });
-  }
-  if (!res.ok) throw new Error(await readAPIError(res));
-  const data = await res.json();
-  let text = (data.choices?.[0]?.message?.content ?? '').trim();
-  if (!text && data.choices?.[0]?.finish_reason === 'length') {
-    // terpotong budget token → 1x retry dengan budget 3× (menghindari respon kosong)
-    body.max_tokens = Math.min(body.max_tokens * 3, 65536);
-    res = await fetchTimeout(p.ep, { method:'POST', headers, body: JSON.stringify(body) });
-    if (res.ok) { const d2 = await res.json(); text = (d2.choices?.[0]?.message?.content ?? '').trim(); }
-  }
-  if (!text) throw new Error('Respons AI kosong (model: ' + model + '). Coba lagi / ganti model.');
-  return text;
-}
-function geminiActiveModel(){          // model aktif = model pilihan pemilik, atau pengganti yang sudah terbukti jalan
-  return localStorage.getItem('sea_gm_model') || SITE_CONFIG.ai.model;
-}
-async function aiChatGemini(p, model, messages, opts){
-  const sys = messages.filter(m => m.role === 'system').map(m => m.content).join('\n');
-  const contents = messages.filter(m => m.role !== 'system').map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
-  // thinkingBudget:0 — matikan proses "berpikir" model generasi baru (mis. gemini-4-hydrogen):
-  // thinking ikut memakai maxOutputTokens; bila budget kecil, seluruh token habis untuk berpikir
-  // dan jawaban akhir menjadi KOSONG. Budget diberi lantai 256 dan retry otomatis di bawah.
-  const genCfg = { temperature: opts.temperature ?? 0.7, maxOutputTokens: Math.max(opts.maxTokens ?? 8192, 256) };
-  try { genCfg.thinkingConfig = { thinkingBudget: 0 }; } catch {}
-  if (opts.json) genCfg.responseMimeType = 'application/json';
-  const body = { contents, generationConfig: genCfg };
-  if (sys) body.systemInstruction = { parts: [{ text: sys }] };
-  const c = aiConf();
-  // ---- fallback model otomatis: 404 = model dipensiunkan Google → cai pengganti berurutan ----
-  const chain = [model, ...(SITE_CONFIG.ai.fallbacks || []).filter(x => x !== model)];
-  let res = null, lastErr = null, usedModel = model;
-  for (const m of chain) {
-    const base = p.ep + '/' + encodeURIComponent(m) + ':generateContent';
-    const url = base + '?key=' + encodeURIComponent(c.apiKey);
-    try {
-      res = await fetchTimeout(url, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) });
-      // Key format baru Google (prefix "AQ.") kadang ditolak via ?key= → fallback header khusus
-      if (res.status === 401 && c.apiKey.startsWith('AQ.')) {
-        res = await fetchTimeout(base, { method:'POST', headers:{ 'Content-Type':'application/json', 'x-goog-api-key': c.apiKey }, body: JSON.stringify(body) });
-      }
-      // mode JSON ditolak model tertentu (400) → ulangi tanpa responseMimeType
-      if (!res.ok && res.status === 400 && opts.json && genCfg.responseMimeType) {
-        delete genCfg.responseMimeType;
-        res = await fetchTimeout(base, { method:'POST', headers:{ 'Content-Type':'application/json', 'x-goog-api-key': c.apiKey }, body: JSON.stringify(body) });
-      }
-      if (res.ok) { usedModel = m; break; }
-    } catch (e) { lastErr = e; res = null; }
-    const is404 = res && res.status === 404;
-    const is401 = res && res.status === 401;
-    if (!is404 && !is401) break;        // error lain (429/400/5xx) → fallback tidak menolong, langsung gagal
-    if (is401) break;                   // key salah → ganti model percuma
-    lastErr = new Error(await readAPIError(res));
-    res = null;
-  }
-  if (!res) throw lastErr || new Error('Koneksi ke Gemini gagal.');
-  if (!res.ok) throw new Error(await readAPIError(res));
-  if (usedModel !== model) {            // pengganti terbukti jalan → hafalkan agar tidak mencoba 404 lagi
-    localStorage.setItem('sea_gm_model', usedModel);
-    toast('ℹ️ Model <b>' + esc(model) + '</b> sudah tidak tersedia — otomatis memakai <b>' + esc(usedModel) + '</b>.', 'info', 6000);
-  }
-  model = usedModel;
-  let data = await res.json();
-  let cand = data.candidates?.[0];
-  // gabung hanya parts teks jawaban (bukan "thought" internal model thinking)
-  const pickText = cd => (cd?.content?.parts || []).filter(x => x.text && !x.thought).map(x => x.text).join('');
-  let text = pickText(cand).trim();
-  // respon kosong? (budget habis untuk thinking, filter keamanan, dsb.) → retry hingga 2× dengan budget 3×
-  const activeUrl = p.ep + '/' + encodeURIComponent(model) + ':generateContent' + '?key=' + encodeURIComponent(c.apiKey);
-  for (let attempt = 0; attempt < 2 && !text; attempt++) {
-    const finish = cand?.finishReason || data.promptFeedback?.blockReason;
-    if (finish === 'SAFETY' || data.promptFeedback?.blockReason) break;      // filter keamanan: retry tidak akan menolong
-    genCfg.maxOutputTokens = Math.min(genCfg.maxOutputTokens * 3, 65536);
-    try { genCfg.thinkingConfig = { thinkingBudget: 0 }; } catch {}
-    const r2 = await fetchTimeout(activeUrl, { method:'POST', headers:{ 'Content-Type':'application/json', 'x-goog-api-key': c.apiKey }, body: JSON.stringify(body) });
-    if (!r2.ok) break;
-    data = await r2.json(); cand = data.candidates?.[0]; text = pickText(cand).trim();
-  }
-  if (!text) {
-    const finish = cand?.finishReason || data.promptFeedback?.blockReason || '';
-    throw new Error(finish === 'SAFETY' || data.promptFeedback?.blockReason
-      ? 'Respons ditolak filter keamanan Gemini. Ubah prompt / ganti provider.'
-      : 'Respons AI kosong (' + (finish || 'tanpa finishReason') + ', model: ' + model + '). Coba lagi / ganti model.');
-  }
-  return text;
 }
 function extractJSON(text){
   let t = String(text).trim().replace(/^```(?:json)?/i, '').replace(/```$/,'').trim();
@@ -776,17 +607,8 @@ function parseDialogScript(text){
 }
 
 async function ttsOpenAILine(text, voice, speed){
-  const res = await fetchTimeout('https://api.openai.com/v1/audio/speech', {
-    method:'POST',
-    headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + aiConf().apiKey },
-    body: JSON.stringify({ model:'tts-1', voice, input: text, speed })
-  });
-  if (!res.ok) throw new Error('OpenAI TTS error ' + res.status + ': ' + (await res.text().catch(() => '')).slice(0,150));
-  const blob = await res.blob();
-  const au = new Audio(URL.createObjectURL(blob));
-  ttsAudioEl = au;
-  await au.play();
-  return new Promise(r => { au.onended = r; au.onerror = r; });
+  // Arsitektur Edge Function Gemini: tidak ada key OpenAI di browser → TTS browser yang dipakai
+  throw new Error('OpenAI TTS tidak tersedia di arsitektur ini (key AI hanya di server). TTS memakai suara browser (gratis).');
 }
 
 function ttsBrowserLine(text, { voice, pitch, rate }){
@@ -875,31 +697,9 @@ function sttOnce(lang = 'en-US', { maxSeconds = 20, onStatus } = {}){
   });
 }
 async function sttWhisper({ maxSeconds = 20, onStatus } = {}){
-  if (!aiConfigured()) throw new Error('Whisper butuh AI aktif — pemilik situs belum mengisi SITE_CONFIG.');
-  if (SITE_CONFIG.ai.provider !== 'openai') throw new Error('Whisper hanya untuk provider OpenAI (ganti SITE_CONFIG), atau pakai Chrome (Web Speech).');
-  onStatus && onStatus({ state:'recording' });
-  const stream = await navigator.mediaDevices.getUserMedia({ audio:true });
-  const rec = new MediaRecorder(stream);
-  const chunks = [];
-  rec.ondataavailable = e => chunks.push(e.data);
-  rec.start();
-  const stopFn = new Promise(resolve => { rec.onstop = resolve; });
-  const auto = setTimeout(() => rec.state !== 'inactive' && rec.stop(), maxSeconds * 1000);
-  onStatus && onStatus({ state:'recording', stop: () => { clearTimeout(auto); rec.state !== 'inactive' && rec.stop(); } });
-  await stopFn;
-  stream.getTracks().forEach(t => t.stop());
-  const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
-  onStatus && onStatus({ state:'transcribing' });
-  const fd = new FormData();
-  fd.append('file', blob, 'speech.webm');
-  fd.append('model', 'whisper-1');
-  fd.append('language', 'en');
-  const res = await fetchTimeout('https://api.openai.com/v1/audio/transcriptions', {
-    method:'POST', headers:{ 'Authorization':'Bearer ' + aiConf().apiKey }, body: fd
-  });
-  if (!res.ok) throw new Error('Whisper error ' + res.status + ': ' + (await res.text().catch(() => '')).slice(0,150));
-  const data = await res.json();
-  return (data.text || '').trim();
+  // Arsitektur Edge Function Gemini: Whisper (OpenAI) butuh key di browser — tidak diizinkan.
+  // Web Speech (Chrome/Edge) adalah jalur STT; pilihan "Auto" otomatis memakainya.
+  throw new Error('Whisper tidak tersedia di arsitektur ini (key AI hanya di server). Gunakan Web Speech (Chrome/Edge) — di Pengaturan → Speech-to-Text.');
 }
 
 /* ================= ROUTER ================= */
@@ -2418,7 +2218,7 @@ VIEWS.tutor = v => {
   $('#tuClear').addEventListener('click', async () => {
     if (await askConfirm('Bersihkan riwayat chat?', 'Riwayat percakapan dengan tutor dihapus.', 'Bersihkan')) {
       patchState(s => { s.tutor = []; });
-      if (AUTH.user && AUTH._token) fetchTimeout(SB.url + '/rest/v1/ai_chat_history?user_id=eq.' + encodeURIComponent(AUTH.user.id), { method:'DELETE', headers: userRestHeaders() }).catch(() => {});   // v2 granular
+      if (AUTH.user) sb.from('ai_chat_history').delete().eq('user_id', AUTH.user.id).then(() => {}, () => {});   // v2 granular
       render();
     }
   });
@@ -2559,8 +2359,8 @@ function openSettings(){
   '<h3 style="font-size:.95rem">🤖 AI &amp; Suara</h3>' +
   '<div class="card card-tight" style="background:var(--surface-2)"><div class="row" style="gap:7px">' +
   '<span class="pill ' + (aiOn ? 'green' : 'red') + '">' + (aiOn ? 'AI aktif' : 'AI belum dikonfigurasi') + '</span>' +
-  '<span class="pill gray">' + esc((PROVIDERS[SITE_CONFIG.ai.provider] || {}).label || SITE_CONFIG.ai.provider) + ' · ' + esc(geminiActiveModel() || SITE_CONFIG.ai.model) + '</span></div>' +
-  '<p class="hint" style="margin:6px 0 0">Dikelola pemilik situs via SITE_CONFIG di index.html — pengguna tidak perlu (dan tidak bisa) mengganti key.</p>' +
+  '<span class="pill gray">Google Gemini · ' + esc(SITE_CONFIG.ai.model) + '</span></div>' +
+  '<p class="hint" style="margin:6px 0 0">AI diproses di server (Supabase Edge Function) — API key tidak pernah ada di browser. Dikelola pemilik situs via Supabase Secrets.</p>' +
   '<div class="row" style="margin-top:8px"><button class="btn btn-ghost btn-sm" id="stTestAI">🔌 Test koneksi AI</button><span id="stTestOut" style="font-size:.8rem;color:var(--muted)"></span></div></div>' +
   '<div class="field"><label class="label">Kecepatan suara: <b id="stRateV">' + s.ttsRate + '×</b></label><input type="range" id="stRate" min="0.5" max="1.5" step="0.05" value="' + s.ttsRate + '" style="width:100%"></div>' +
   '<div class="field"><label class="label">Suara browser (English)</label><select class="select" id="stTtsVoice">' +
@@ -2585,7 +2385,7 @@ function openSettings(){
   if ($('#stTestAI')) $('#stTestAI').addEventListener('click', e => withLoading(e.currentTarget, async () => {
     $('#stTestOut').textContent = 'Mengetes…';
     const r = await aiTestConnection();
-    $('#stTestOut').innerHTML = '✅ Tersambung <b>' + esc(r.reply) + '</b> (' + r.ms + ' ms · ' + esc(SITE_CONFIG.ai.provider) + '/' + esc(geminiActiveModel() || SITE_CONFIG.ai.model) + ')';
+    $('#stTestOut').innerHTML = '✅ Tersambung <b>' + esc(r.reply) + '</b> (' + r.ms + ' ms · Edge Function gemini / ' + esc(SITE_CONFIG.ai.model) + ')';
   }, 'Mengetes…').catch(er => { $('#stTestOut').innerHTML = '<span style="color:var(--danger)">❌ ' + esc(er.message) + '</span>'; }));
   $('#stRate').addEventListener('input', e => $('#stRateV').textContent = (+e.target.value).toFixed(2) + '×');
   if ($('#stSync')) $('#stSync').addEventListener('click', e => withLoading(e.currentTarget, async () => {
@@ -2641,34 +2441,32 @@ function openSettings(){
 VIEWS.settings = v => { v.innerHTML = ''; openSettings(); };
 VIEWS.onboarding = viewOnboarding;
 
-/* ================= CLOUD SYNC PER-AKUN (Supabase, RLS) ================= */
-const SB = SITE_CONFIG.supabase;
-function userRestHeaders(){
-  const token = AUTH._token;
-  if (!token) throw new Error('Sesi berakhir — silakan Masuk ulang.');
-  return { 'apikey': SB.anonKey, 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' };
-}
+/* ================= CLOUD SYNC PER-AKUN (Supabase JS v2, RLS) ================= */
 async function cloudSave(){
-  if (!AUTH.user || !AUTH._token) throw new Error('Sesi tidak aktif — Masuk ulang untuk sinkronisasi.');
+  if (!AUTH.user) throw new Error('Sesi tidak aktif — Masuk ulang untuk sinkronisasi.');
   const payload = structuredClone(state);
-  const res = await fetchTimeout(SB.url + '/rest/v1/' + SB.table, {
-    method: 'POST',
-    headers: { ...userRestHeaders(), 'Prefer': 'resolution=merge-duplicates' },
-    body: JSON.stringify([{ user_id: AUTH.user.id, payload, updated_at: new Date().toISOString() }])
-  });
-  if (res.status === 401) { AUTH.sessionExpired(); throw new Error('Sesi berakhir — silakan Masuk ulang.'); }   // v2: auto-logout token habis
-  if (!res.ok) throw new Error('Cloud save gagal ' + res.status + ': ' + (await res.text().catch(() => '')).slice(0,180));
+  const { error } = await sb.from(SB.table).upsert(
+    { user_id: AUTH.user.id, payload, updated_at: new Date().toISOString() },
+    { onConflict: 'user_id' }
+  );
+  if (error) {
+    if (isAuthError(error)) { AUTH.sessionExpired(); throw new Error('Sesi berakhir — silakan Masuk ulang.'); }   // v2: auto-logout token habis
+    throw new Error('Cloud save gagal: ' + (error.message || error.details || JSON.stringify(error).slice(0,180)));
+  }
   return true;
 }
 async function cloudLoad(){
-  const res = await fetchTimeout(SB.url + '/rest/v1/' + SB.table + '?user_id=eq.' + encodeURIComponent(AUTH.user.id) + '&select=payload,updated_at&limit=1', { headers: userRestHeaders() });
-  if (!res.ok) throw new Error('Cloud load gagal ' + res.status + ': ' + (await res.text().catch(() => '')).slice(0,180));
-  const rows = await res.json();
-  return rows.length ? rows[0] : null;
+  const { data, error } = await sb.from(SB.table)
+    .select('payload, updated_at')
+    .eq('user_id', AUTH.user.id)
+    .limit(1);
+  if (error) throw new Error('Cloud load gagal: ' + (error.message || '').slice(0,180));
+  return (data && data.length) ? data[0] : null;
 }
+function isAuthError(e){ return e && (e.status === 401 || e.code === 'PGRST301' || /JWT|token/i.test(e.message || '')); }
 let _cloudTimer = null, _cloudSaving = false, _lastCloudPush = 0;
 function cloudAutoSave(){ // debounced autosave untuk pengguna yang sedang login
-  if (!AUTH.user || !AUTH._token || !cloudConfigured()) return;
+  if (!AUTH.user || !cloudConfigured()) return;
   clearTimeout(_cloudTimer);
   _cloudTimer = setTimeout(async () => {
     if (_cloudSaving || Date.now() - _lastCloudPush < 4000) return; // anti-banjir: max 1 tiap 4 dtk
@@ -2693,7 +2491,7 @@ function syncQueuePush(item){                       // item: {table, op, row}
   } catch {}
 }
 async function syncQueueFlush(){
-  if (_syncBusy || !AUTH.user || !AUTH._token) return;
+  if (_syncBusy || !AUTH.user) return;
   if (navigator.onLine === false) return;
   _syncBusy = true;
   try {
@@ -2702,17 +2500,17 @@ async function syncQueueFlush(){
       const { table, op, row, _q } = q[0];
       try {
         if (op === 'delete') {
-          await fetchTimeout(SB.url + '/rest/v1/' + table + '?id=eq.' + encodeURIComponent(row.id) + '&user_id=eq.' + encodeURIComponent(AUTH.user.id), { method:'DELETE', headers: userRestHeaders() });
+          const { error } = await sb.from(table).delete().eq('id', row.id).eq('user_id', AUTH.user.id);
+          if (error) throw new Error('sync ' + table + ' ' + (error.code || error.message));
         } else {
-          const res = await fetchTimeout(SB.url + '/rest/v1/' + table, {
-            method: 'POST',
-            headers: { ...userRestHeaders(), 'Prefer': 'resolution=merge-duplicates' },
-            body: JSON.stringify([{ ...row, user_id: AUTH.user.id }]),
-          });
-          if (res.status === 401) { AUTH.sessionExpired(); return; }
-          if (!res.ok) throw new Error('sync ' + table + ' ' + res.status);
+          const { error } = await sb.from(table).upsert(
+            { ...row, user_id: AUTH.user.id },
+            { onConflict: 'id' }
+          );
+          if (error) throw new Error('sync ' + table + ' ' + (error.code || error.message));
         }
       } catch (e) {
+        if (isAuthError(e)) { AUTH.sessionExpired(); return; }
         if (e.name === 'AbortError' || e instanceof TypeError) return;   // offline lagi → coba nanti
         console.warn('syncQueueFlush drop:', e.message);
       }
@@ -2724,21 +2522,22 @@ async function syncQueueFlush(){
 function cloudSyncRecord(table, row, op = 'upsert'){
   // granular sync: langsung kirim bila online+login, jika gagal/anonim → masuk antrian offline
   if (!AUTH.user) return;                            // tamu: data hanya lokal (tetap berjalan)
-  if (!AUTH._token || navigator.onLine === false) { syncQueuePush({ table, op, row }); return; }
-  fetchTimeout(SB.url + '/rest/v1/' + table, {
-    method: 'POST',
-    headers: { ...userRestHeaders(), 'Prefer': 'resolution=merge-duplicates' },
-    body: JSON.stringify([{ ...row, user_id: AUTH.user.id }]),
-  }).then(async res => {
-    if (res.status === 401) { AUTH.sessionExpired(); return; }
-    if (!res.ok) throw new Error('sync ' + table + ' ' + res.status);
-  }).catch(e => { if (e.name === 'AbortError' || e instanceof TypeError) syncQueuePush({ table, op, row }); else console.warn('cloudSyncRecord:', e.message); });
+  if (navigator.onLine === false) { syncQueuePush({ table, op, row }); return; }
+  sb.from(table).upsert({ ...row, user_id: AUTH.user.id }, { onConflict: 'id' })
+    .then(({ error }) => {
+      if (error) throw new Error('sync ' + table + ' ' + (error.code || error.message));
+    })
+    .catch(e => {
+      if (isAuthError(e)) { AUTH.sessionExpired(); return; }
+      if (e.name === 'AbortError' || e instanceof TypeError) syncQueuePush({ table, op, row });
+      else console.warn('cloudSyncRecord:', e.message);
+    });
 }
 function cloudDeleteRecord(table, id){
   if (!AUTH.user) return;
-  if (!AUTH._token || navigator.onLine === false) { syncQueuePush({ table, op:'delete', row:{ id } }); return; }
-  fetchTimeout(SB.url + '/rest/v1/' + table + '?id=eq.' + encodeURIComponent(id) + '&user_id=eq.' + encodeURIComponent(AUTH.user.id), { method:'DELETE', headers: userRestHeaders() })
-    .catch(e => { if (e.name === 'AbortError' || e instanceof TypeError) syncQueuePush({ table, op:'delete', row:{ id } }); });
+  if (navigator.onLine === false) { syncQueuePush({ table, op:'delete', row:{ id } }); return; }
+  sb.from(table).delete().eq('id', id).eq('user_id', AUTH.user.id)
+    .catch(e => { if (e.name === 'AbortError' || e instanceof TypeError) syncQueuePush({ table, op:'delete', row:{ id } }); else console.warn('cloudDeleteRecord:', e.message); });
 }
 /* Hook online/offline: sinkron ulang otomatis + pesan ramah */
 window.addEventListener('online', () => { syncQueueFlush(); toast('🌐 Koneksi kembali — sinkronisasi data…', 'ok'); });
@@ -2797,7 +2596,8 @@ VIEWS.auth = v => {
           if (pass.length < 6) { $('#auErr').textContent = 'Password min. 6 karakter.'; throw new Error('skip'); }
           if (pass !== pass2) { $('#auErr').textContent = 'Password tidak sama.'; throw new Error('skip'); }
           await AUTH.signUp(email, pass, name);
-          if (!AUTH._token) {
+          const { data: sess } = await sb.auth.getSession();
+          if (!sess?.session) {
             toast('📬 Akun dibuat! Cek email untuk verifikasi, lalu Masuk.', 'ok', 7000);
             mode = 'login'; draw(); return;
           }
@@ -2872,7 +2672,7 @@ function accountMenu(){
   renderTopbar(); render();
   checkBadges();
   syncQueueFlush();          // v2: sinkronkan antrian offline saat app dibuka (auto-login)
-  if (!aiConfigured()) toast('🟡 <b>Catatan pemilik situs:</b> AI belum aktif. Isi <b>SITE_CONFIG.ai</b> di bagian atas <span class="mono">index.html</span> agar semua fitur AI menyala untuk pengunjung.', 'info', 9000);
+  if (!aiConfigured()) toast('🟡 <b>Catatan pemilik situs:</b> AI belum aktif — deploy Edge Function <b>gemini</b> &amp; set secret <b>GEMINI_API_KEY</b> (lihat README).', 'info', 9000);
   window.addEventListener('beforeunload', stopTTS);
 })();
 </script>
