@@ -307,7 +307,7 @@ kbd.rec{background:var(--danger);color:#fff;border-radius:8px;padding:3px 9px;fo
 const SITE_CONFIG = {
   ai: {
     provider: 'gemini',                       // info tampilan (Pengaturan) — AI diproses di server
-    model:    'gemini-3.5-flash-lite',        // model yang dipakai Edge Function (atur di supabase/functions/gemini)
+    model:    'gemini-3.5-flash-lite',        // model yang dipakai Edge Function (atur di supabase/functions/smooth-task)
   },
   tts: {
     engine: 'browser',                      // TTS memakai suara browser (gratis, tanpa key)
@@ -316,7 +316,7 @@ const SITE_CONFIG = {
     url:     'https://aylhfjmpkohzmtfxylep.supabase.co',   // proyek Anda
     anonKey: 'sb_publishable_Z2f0PNfrlQ1gkJsG-c79eg_fnY1-hOT',        // publishable key (publik, aman di frontend)
     table:   'scholar_state',
-    edgeFn:  'gemini',                      // Edge Function AI — semua request AI diarahkan ke sini
+    edgeFn:  'smooth-task',                  // Edge Function AI — semua request AI diarahkan ke sini
   },                                        // API key Gemini disimpan di Supabase Secrets: GEMINI_API_KEY
 };
 const SB = SITE_CONFIG.supabase;
@@ -493,7 +493,7 @@ async function withLoading(btn, fn, label = 'Memproses…'){
    Supabase Secrets (GEMINI_API_KEY) — tidak pernah menyentuh browser.
    ================================================================ */
 const EDGE_ERROR = {
-  noFn:   'AI belum aktif — Edge Function belum dideploy / nama fungsi salah. Pemilik situs: jalankan "supabase functions deploy gemini" (lihat README).',
+  noFn:   'AI belum aktif — Edge Function belum dideploy / nama fungsi salah. Pemilik situs: deploy fungsi "smooth-task" dengan kode dari supabase/functions/smooth-task/index.ts (lihat README).',
   noConf: 'AI belum dikonfigurasi oleh pemilik situs — isi SITE_CONFIG.supabase di index.html (lihat README).',
 };
 function fetchTimeout(url, opts = {}, ms = 180000){
@@ -2385,7 +2385,7 @@ function openSettings(){
   if ($('#stTestAI')) $('#stTestAI').addEventListener('click', e => withLoading(e.currentTarget, async () => {
     $('#stTestOut').textContent = 'Mengetes…';
     const r = await aiTestConnection();
-    $('#stTestOut').innerHTML = '✅ Tersambung <b>' + esc(r.reply) + '</b> (' + r.ms + ' ms · Edge Function gemini / ' + esc(SITE_CONFIG.ai.model) + ')';
+    $('#stTestOut').innerHTML = '✅ Tersambung <b>' + esc(r.reply) + '</b> (' + r.ms + ' ms · Edge Function smooth-task / ' + esc(SITE_CONFIG.ai.model) + ')';
   }, 'Mengetes…').catch(er => { $('#stTestOut').innerHTML = '<span style="color:var(--danger)">❌ ' + esc(er.message) + '</span>'; }));
   $('#stRate').addEventListener('input', e => $('#stRateV').textContent = (+e.target.value).toFixed(2) + '×');
   if ($('#stSync')) $('#stSync').addEventListener('click', e => withLoading(e.currentTarget, async () => {
@@ -2672,7 +2672,7 @@ function accountMenu(){
   renderTopbar(); render();
   checkBadges();
   syncQueueFlush();          // v2: sinkronkan antrian offline saat app dibuka (auto-login)
-  if (!aiConfigured()) toast('🟡 <b>Catatan pemilik situs:</b> AI belum aktif — deploy Edge Function <b>gemini</b> &amp; set secret <b>GEMINI_API_KEY</b> (lihat README).', 'info', 9000);
+  if (!aiConfigured()) toast('🟡 <b>Catatan pemilik situs:</b> AI belum aktif — deploy Edge Function <b>smooth-task</b> &amp; set secret <b>GEMINI_API_KEY</b> (lihat README).', 'info', 9000);
   window.addEventListener('beforeunload', stopTTS);
 })();
 </script>
