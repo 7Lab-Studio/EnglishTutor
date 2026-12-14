@@ -270,6 +270,7 @@ kbd.rec{background:var(--danger);color:#fff;border-radius:8px;padding:3px 9px;fo
     </a>
     <div class="grow"></div>
     <div class="stat-chips" id="statChips"></div>
+    <button class="iconbtn" id="btnAccount" title="Akun">👤</button>
     <button class="iconbtn" id="btnTutor" title="AI Tutor">🎓</button>
     <button class="iconbtn" id="btnTheme" title="Tema">🌙</button>
     <button class="iconbtn" id="btnSettings" title="Pengaturan">⚙️</button>
@@ -288,10 +289,53 @@ kbd.rec{background:var(--danger);color:#fff;border-radius:8px;padding:3px 9px;fo
 <script>
 /* ================================================================
    Scholar English AI — Aplikasi web satu file, SEMUA FITUR ONLINE.
-   AI nyata: OpenAI · Google Gemini · Groq · OpenRouter (API key user)
-   STT nyata: Web Speech API / Whisper (OpenAI) · TTS nyata: Web Speech / OpenAI TTS
-   Sinkronisasi cloud opsional: Supabase (REST)
+   ⚡ API key AI TERTANAM di bawah (SITE_CONFIG) — pengunjung TIDAK
+      PERLU memasukkan key apa pun. Semua orang langsung pakai AI.
+   👤 Multi-akun: Supabase Auth — tiap pengguna punya progres sendiri,
+      tersimpan di cloud + lokal (mode Tamu = lokal saja).
+   STT nyata: Web Speech API / Whisper · TTS nyata: Web Speech / OpenAI TTS
    ================================================================ */
+/* ──────────────────────────────────────────────────────────────
+   ⚠️ KONFIGURASI PEMILIK SITUS — cukup diisi SATU KALI di sini.
+   Ganti titik-titik dengan key milikmu (Groq gratis & cepat:
+   https://console.groq.com/keys). Pengunjung tidak melihat/memasukkan
+   key apa pun; key hanya terpakai di browser pengunjung saat memanggil
+   provider AI.
+   ────────────────────────────────────────────────────────────── */
+const SITE_CONFIG = {
+  ai: {
+    provider: 'gemini',                       // 'openai' | 'gemini' | 'groq' | 'openrouter'
+    model:    'gemini-2.5-flash',             // diminta pemilik situs (lihat catatan README: model ini
+                                              // telah dipensiunkan Google utk key baru — website otomatis
+                                              // memakai pengganti via "fallbacks" di bawah, tanpa edit kode)
+    // Rantai pengganti otomatis bila model di atas 404/dipensiunkan (dihafal setelah sukses pertama).
+    fallbacks: ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-pro-latest', 'gemini-4-hydrogen'],
+    // API key Gemini Anda — untuk MODE WEBSITE statis (tanpa backend). Key hanya terpakai di
+    // browser pengunjung saat memanggil Gemini API langsung.
+    apiKey:   'AQ.Ab8RN6LCyMlT2z_a16IBcTnvtK_lEGiiJ5Rn_5gZX3pzW90RaA',
+  },
+  tts: {
+    engine: 'browser',                      // 'browser' (gratis, tanpa key) | 'openai' (butuh key openai di atas)
+  },
+  supabase: {                               // untuk multi-akun (wajib diisi agar bisa Daftar/Masuk)
+    url:     'https://aylhfjmpkohzmtfxylep.supabase.co',   // proyek Anda
+    anonKey: 'sb_publishable_Z2f0PNfrlQ1gkJsG-c79eg_fnY1-hOT',        // publishable key (publik, aman di frontend)
+    table:   'scholar_state',
+    edgeFn:  '',                            // MODE WEBSITE: kosong = AI dipanggil langsung dari browser.
+  },                                        // (opsional) isi 'ai-proxy' bila kelak deploy Edge Function — lihat supabase/functions/
+};
+function aiConfigured(){
+  // true bila key direct masih tertanam, ATAU Edge Function dikonfigurasi (key di server)
+  return directKeyPresent() || (cloudConfigured() && !!SITE_CONFIG.supabase.edgeFn);
+}
+function cloudConfigured(){
+  const s = SITE_CONFIG.supabase;
+  return !!s.url && !/YOUR-/.test(s.url) && String(s.anonKey||'').length > 20 && !/YOUR_/.test(s.anonKey);
+}
+function aiConf(){
+  const p = SITE_CONFIG.ai.provider || 'openai';
+  return { provider: p, model: (p === 'gemini' ? geminiActiveModel() : null) || SITE_CONFIG.ai.model || PROVIDERS[p].models[0], apiKey: SITE_CONFIG.ai.apiKey };
+}
 /* ================= UTILS ================= */
 const $  = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -305,44 +349,133 @@ const SKILLS = ['Grammar','Vocabulary','Listening','Reading','Speaking','Writing
 const SKILL_HEX = { Grammar:'#2563EB', Vocabulary:'#14B8A6', Listening:'#8B5CF6', Reading:'#F59E0B', Speaking:'#EC4899', Writing:'#16A34A' };
 const CEFR_DESC = { A1:'Pemula — fokus basic grammar & kosakata harian.', A2:'Elementary — mulai bangun kalimat kompleks.', B1:'Intermediate — siap masuk materi akademik ringan.', B2:'Upper-intermediate — siap TOEFL/IELTS intensif.', C1:'Advanced — polish akurasi & academic writing.' };
 
-/* ================= STATE ================= */
-const STATE_KEY = 'sea_state_v2';
+/* ================= AUTH MULTI-AKUN (Supabase) ================= */
+const AUTH = {
+  user: null,        // {id, email, name} atau null (tamu)
+  get ready(){ return cloudConfigured(); },
+  anonHeaders(){ return { 'apikey': SITE_CONFIG.supabase.anonKey, 'Authorization': 'Bearer ' + SITE_CONFIG.supabase.anonKey, 'Content-Type': 'application/json' }; },
+  async init(){
+    if (!cloudConfigured()) return;
+    try {
+      const res = await fetchTimeout(SITE_CONFIG.supabase.url + '/auth/v1/user', { headers: this.anonHeaders() });
+      if (res.ok) {
+        const u = await res.json();
+        this.user = { id: u.id, email: u.email, name: u.user_metadata?.full_name || u.email.split('@')[0] };
+      }
+    } catch { /* offline: lanjut sebagai tamu */ }
+  },
+  async signUp(email, password, name){
+    const body = { email, password, data: { full_name: name || '' } };
+    const res = await fetchTimeout(SITE_CONFIG.supabase.url + '/auth/v1/signup', {
+      method: 'POST', headers: this.anonHeaders(), body: JSON.stringify(body)
+    });
+    if (!res.ok) throw new Error(await readAuthError(res, 'Pendaftaran'));
+    const u = await res.json();
+    if (u.access_token) this.setSession(u);
+    else if (u.id) this.user = { id: u.id, email, name: name || email.split('@')[0] }; // butuh verifikasi email, belum ada sesi
+    return this.user;
+  },
+  async signIn(email, password){
+    const body = { email, password };
+    const res = await fetchTimeout(SITE_CONFIG.supabase.url + '/auth/v1/token?grant_type=password', {
+      method: 'POST', headers: this.anonHeaders(), body: JSON.stringify(body)
+    });
+    if (!res.ok) throw new Error(await readAuthError(res, 'Masuk'));
+    const u = await res.json();
+    this.setSession(u);
+    return this.user;
+  },
+  setSession(u){
+    try { localStorage.setItem('sea_session', JSON.stringify({ token: u.access_token, refresh: u.refresh_token, expires: Date.now() + (u.expires_in || 3600) * 1000, user: { id: u.user.id, email: u.user.email, name: u.user.user_metadata?.full_name || u.user.email.split('@')[0] } })); } catch {}
+    this.user = { id: u.user.id, email: u.user.email, name: u.user.user_metadata?.full_name || u.user.email.split('@')[0] };
+    this._token = u.access_token;
+  },
+  async signOut(){
+    const token = this._token || (JSON.parse(localStorage.getItem('sea_session') || '{}').token);
+    try { if (token) await fetchTimeout(SITE_CONFIG.supabase.url + '/auth/v1/logout', { method: 'POST', headers: { ...this.anonHeaders(), 'Authorization': 'Bearer ' + token } }); } catch {}
+    localStorage.removeItem('sea_session');
+    this.user = null; this._token = null;
+  },
+  async restoreSession(){
+    let s = null;
+    try { s = JSON.parse(localStorage.getItem('sea_session') || 'null'); } catch {}
+    if (!s || !s.token) return;
+    if (cloudConfigured()) {
+      try {
+        const res = await fetchTimeout(SITE_CONFIG.supabase.url + '/auth/v1/user', { headers: { ...this.anonHeaders(), 'Authorization': 'Bearer ' + s.token } });
+        if (res.ok) { const u = await res.json(); this.user = { id: u.id, email: u.email, name: u.user_metadata?.full_name || u.email.split('@')[0] }; this._token = s.token; return; }
+        if (res.status === 401 && s.refresh) return await this.refresh(s.refresh);  // token habis → auto refresh
+      } catch {}
+    }
+    // sesi lokal kedaluwarsa tanpa server — hapus
+    localStorage.removeItem('sea_session');
+  },
+  /* --- v2: refresh token otomatis + auto-logout saat sesi benar-benar habis --- */
+  async refresh(refreshToken){
+    const res = await fetchTimeout(SITE_CONFIG.supabase.url + '/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST', headers: this.anonHeaders(), body: JSON.stringify({ refresh_token: refreshToken })
+    });
+    if (!res.ok) { this.sessionExpired(); return; }
+    this.setSession(await res.json());
+  },
+  async sessionExpired(){                      // auto-logout ramah: data lokal tetap utuh
+    if (!this.user) return;
+    clearTimeout(_cloudTimer); _cloudSaving = false;
+    try { await this.signOut(); } catch {}
+    state = loadFor(stateKey());
+    renderTopbar(); render();
+    toast('🔐 Sesi berakhir — silakan Masuk ulang. Progres lokalmu tetap aman.', 'warn', 7000);
+  },
+  /* --- v2: reset password via email --- */
+  async resetPassword(email){
+    const res = await fetchTimeout(SITE_CONFIG.supabase.url + '/auth/v1/recover', {
+      method: 'POST', headers: this.anonHeaders(), body: JSON.stringify({ email })
+    });
+    if (!res.ok) throw new Error(await readAuthError(res, 'Reset password'));
+    return true;
+  },
+};
+async function readAuthError(res, label){
+  let msg = '';
+  try { const j = await res.json(); msg = j.msg || j.message || j.error_description || JSON.stringify(j).slice(0,180); } catch { msg = ''; }
+  return label + ' gagal (' + res.status + '): ' + (msg || 'periksa email/password & koneksi.');
+}
+
+/* ================= STATE PER-AKUN ================= */
+const LEGACY_KEY = 'sea_state_v2';
 const DEFAULT_STATE = {
   version: 2,
-  profile: { name:'', targetToefl:575, examDate:'', level:null, createdAt:null },
+  profile: { name:'', targetToefl:100, examDate:'', level:null, createdAt:null },
   gamify: { xp:0, streak:0, lastActive:'', badges:[] },
   progress: { Grammar:0, Vocabulary:0, Listening:0, Reading:0, Speaking:0, Writing:0 },
   placement: null,           // {date, correct, total, perSection:{}, level}
-  roadmap: null,             // {days:[{day,phase,focus,tasks:[{skill,title,minutes,done}]}], tip, generatedAt}
-  vocab: [],                 // {id,word,ipa,meaning,example,synonym,antonym,level,box,due,stats:{c,w}}
+  roadmap: null,             // {days:[...], tip, generatedAt}
+  vocab: [],
   practice: { listening:[], reading:[], speaking:[], grammar:[], essay:[], challenges:[], sims:[] },
-  tutor: [],                 // [{role:'user'|'assistant', content, at}]
-  settings: {
-    provider:'openai', model:'gpt-4o-mini', apiKey:'',
-    ttsEngine:'browser', ttsVoice:'', ttsOpenAIVoice:'alloy', ttsRate:1,
-    sttEngine:'auto', langMode:'id', theme:'light',
-    supabase: { url:'', anonKey:'', table:'scholar_state', userKey:'' }
-  }
+  tutor: [],
+  settings: { ttsVoice:'', ttsRate:1, sttEngine:'auto', langMode:'id', theme:'light' },
 };
-function loadState(){
+function deepMerge(base, over){
+  for (const k of Object.keys(over ?? {})) {
+    if (over[k] && typeof over[k] === 'object' && !Array.isArray(over[k]) && base[k] && typeof base[k] === 'object' && !Array.isArray(base[k])) deepMerge(base[k], over[k]);
+    else base[k] = over[k];
+  }
+}
+function stateKey(){ return AUTH.user ? 'sea_state_' + AUTH.user.id : 'sea_state_guest'; }
+function loadFor(key){
   try {
-    const raw = localStorage.getItem(STATE_KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) return structuredClone(DEFAULT_STATE);
     const s = structuredClone(DEFAULT_STATE);
-    const saved = JSON.parse(raw);
-    // deep merge sederhana (saved menimpa default)
-    const merge = (base, over) => {
-      for (const k of Object.keys(over ?? {})) {
-        if (over[k] && typeof over[k] === 'object' && !Array.isArray(over[k]) && base[k] && typeof base[k] === 'object' && !Array.isArray(base[k])) merge(base[k], over[k]);
-        else base[k] = over[k];
-      }
-    };
-    merge(s, saved);
+    deepMerge(s, JSON.parse(raw));
     return s;
   } catch (e) { console.warn('state load gagal', e); return structuredClone(DEFAULT_STATE); }
 }
-let state = loadState();
-function saveState(){ try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) { toastErr(e); } }
+let state = null;
+function saveState(){
+  try { localStorage.setItem(stateKey(), JSON.stringify(state)); } catch (e) { toastErr(e); }
+  cloudAutoSave();
+}
 function patchState(fn){ fn(state); saveState(); renderTopbar(); }
 
 /* ================= XP · STREAK ================= */
@@ -362,6 +495,7 @@ function updateSkill(skill, acc){ // acc 0-100
     const old = s.progress[skill] ?? 0;
     s.progress[skill] = Math.round(old * 0.7 + clamp(acc,0,100) * 0.3); // moving average
   });
+  cloudSyncRecord('progress', { user_id: AUTH.user?.id, skill, score: state.progress[skill] });   // v2 granular
 }
 
 /* ================= TOAST & MODAL ================= */
@@ -409,7 +543,7 @@ async function withLoading(btn, fn, label = 'Memproses…'){
    ================================================================ */
 const PROVIDERS = {
   openai:     { label:'OpenAI',  ep:'https://api.openai.com/v1/chat/completions', compat:true,  models:['gpt-4o-mini','gpt-4o','gpt-4.1-mini'], keyUrl:'https://platform.openai.com/api-keys' },
-  gemini:     { label:'Google Gemini', ep:'https://generativelanguage.googleapis.com/v1beta/models', compat:false, models:['gemini-2.0-flash','gemini-2.5-flash','gemini-1.5-flash'], keyUrl:'https://aistudio.google.com/apikey' },
+  gemini:     { label:'Google Gemini', ep:'https://generativelanguage.googleapis.com/v1beta/models', compat:false, models:['gemini-2.5-flash','gemini-3.5-flash','gemini-3.5-flash-lite','gemini-flash-latest','gemini-flash-lite-latest','gemini-pro-latest','gemini-4-hydrogen'], keyUrl:'https://aistudio.google.com/apikey' },
   groq:       { label:'Groq',    ep:'https://api.groq.com/openai/v1/chat/completions', compat:true, models:['llama-3.3-70b-versatile','llama-3.1-8b-instant'], keyUrl:'https://console.groq.com/keys' },
   openrouter: { label:'OpenRouter', ep:'https://openrouter.ai/api/v1/chat/completions', compat:true, models:['openai/gpt-4o-mini','google/gemini-2.0-flash-001','meta-llama/llama-3.3-70b-instruct'], keyUrl:'https://openrouter.ai/keys' },
 };
@@ -424,7 +558,7 @@ async function readAPIError(res, fallback = ''){
   catch { msg = fallback.slice(0,300); }
   if (res.status === 401) msg += ' — API key salah/kedaluwarsa.';
   if (res.status === 429) msg += ' — kuota/rate limit habis, tunggu sebentar.';
-  if (res.status === 404) msg += ' — model tidak tersedia untuk key ini, ganti model di Pengaturan.';
+  if (res.status === 404) msg += ' — model tidak tersedia untuk key ini; ganti model di SITE_CONFIG (index.html).';
   return 'AI error ' + res.status + ': ' + msg;
 }
 function netErrMsg(e){
@@ -439,24 +573,57 @@ function aiSystemPrompt(){
   return base + ' Reply mainly in Bahasa Indonesia, but keep all English examples/phrases in English.';
 }
 async function aiChat(messages, opts = {}){
-  const s = state.settings;
-  if (!s.apiKey) throw new Error('API key belum diisi. Buka Pengaturan ⚙️ untuk mengaturnya.');
-  const p = PROVIDERS[s.provider];
-  const model = s.model || p.models[0];
+  if (!aiConfigured()) throw new Error('AI belum dikonfigurasi oleh pemilik situs — deploy Edge Function ai-proxy atau isi SITE_CONFIG di index.html (lihat README).');
+  // Rute utama: Edge Function Supabase (API key AI hanya di server, tidak di frontend).
+  // Bila Edge Function belum dideploy / gagal → fallback direct provider bila key masih tertanam (mode transisi).
+  if (edgeFnAvailable()) {
+    try { return await aiEdge(messages, opts); }
+    catch (e) { if (!directKeyPresent()) throw e; }
+  }
+  const c = aiConf();
+  const p = PROVIDERS[c.provider];
   try {
-    if (p.compat) return await aiChatOpenAICompat(p, model, messages, opts);
-    return await aiChatGemini(p, model, messages, opts);
+    if (p.compat) return await aiChatOpenAICompat(p, c.model, messages, opts);
+    return await aiChatGemini(p, c.model, messages, opts);
   } catch (e) {
     if (e.name === 'TypeError') throw new Error(netErrMsg(e));
     throw e;
   }
 }
+function directKeyPresent(){
+  const k = String(SITE_CONFIG.ai.apiKey || '');
+  return k.length > 20 && !/YOUR_.*_HERE/.test(k);
+}
+function edgeFnAvailable(){
+  return cloudConfigured() && !!SITE_CONFIG.supabase.edgeFn && !sessionStorage.getItem('sea_edge_off');
+}
+async function aiEdge(messages, opts = {}){
+  const body = {
+    provider: SITE_CONFIG.ai.provider, model: geminiActiveModel() || SITE_CONFIG.ai.model,
+    messages, temperature: opts.temperature ?? 0.7, maxTokens: opts.maxTokens ?? 4096, json: !!opts.json,
+  };
+  let res;
+  try {
+    res = await fetchTimeout(SITE_CONFIG.supabase.url + '/functions/v1/' + SITE_CONFIG.supabase.edgeFn, {
+      method:'POST',
+      headers: { 'Content-Type':'application/json', 'apikey': SITE_CONFIG.supabase.anonKey, 'Authorization': 'Bearer ' + (AUTH._token || SITE_CONFIG.supabase.anonKey) },
+      body: JSON.stringify(body),
+    }, 120000);
+  } catch (e) {
+    if (e.name === 'AbortError' || e instanceof TypeError) throw new Error('AI error 503: koneksi Edge Function gagal');
+    throw e;
+  }
+  if (!res.ok) throw new Error(await readAPIError(res, 'Edge Function'));
+  const data = await res.json();
+  if (!data.content) throw new Error('Respons AI kosong. Coba lagi.');
+  return data.content;
+}
 async function aiChatOpenAICompat(p, model, messages, opts){
-  const s = state.settings;
-  const body = { model, messages, temperature: opts.temperature ?? 0.7, max_tokens: opts.maxTokens ?? 4096 };
+  const c = aiConf();
+  const body = { model, messages, temperature: opts.temperature ?? 0.7, max_tokens: Math.max(opts.maxTokens ?? 4096, 256) };
   if (opts.json) body.response_format = { type:'json_object' };
-  const headers = { 'Content-Type':'application/json', 'Authorization':'Bearer ' + s.apiKey };
-  if (s.provider === 'openrouter') { headers['HTTP-Referer'] = location.origin; headers['X-Title'] = 'Scholar English AI'; }
+  const headers = { 'Content-Type':'application/json', 'Authorization':'Bearer ' + c.apiKey };
+  if (c.provider === 'openrouter') { headers['HTTP-Referer'] = location.origin; headers['X-Title'] = 'Scholar English AI'; }
   let res = await fetchTimeout(p.ep, { method:'POST', headers, body: JSON.stringify(body) });
   if (!res.ok && opts.json && res.status === 400) {
     // provider/model tak mendukung response_format → coba tanpa
@@ -465,29 +632,86 @@ async function aiChatOpenAICompat(p, model, messages, opts){
   }
   if (!res.ok) throw new Error(await readAPIError(res));
   const data = await res.json();
-  const text = data.choices?.[0]?.message?.content ?? '';
+  let text = (data.choices?.[0]?.message?.content ?? '').trim();
+  if (!text && data.choices?.[0]?.finish_reason === 'length') {
+    // terpotong budget token → 1x retry dengan budget 3× (menghindari respon kosong)
+    body.max_tokens = Math.min(body.max_tokens * 3, 65536);
+    res = await fetchTimeout(p.ep, { method:'POST', headers, body: JSON.stringify(body) });
+    if (res.ok) { const d2 = await res.json(); text = (d2.choices?.[0]?.message?.content ?? '').trim(); }
+  }
   if (!text) throw new Error('Respons AI kosong (model: ' + model + '). Coba lagi / ganti model.');
   return text;
 }
+function geminiActiveModel(){          // model aktif = model pilihan pemilik, atau pengganti yang sudah terbukti jalan
+  return localStorage.getItem('sea_gm_model') || SITE_CONFIG.ai.model;
+}
 async function aiChatGemini(p, model, messages, opts){
-  const s = state.settings;
   const sys = messages.filter(m => m.role === 'system').map(m => m.content).join('\n');
   const contents = messages.filter(m => m.role !== 'system').map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
-  const genCfg = { temperature: opts.temperature ?? 0.7, maxOutputTokens: opts.maxTokens ?? 8192 };
+  // thinkingBudget:0 — matikan proses "berpikir" model generasi baru (mis. gemini-4-hydrogen):
+  // thinking ikut memakai maxOutputTokens; bila budget kecil, seluruh token habis untuk berpikir
+  // dan jawaban akhir menjadi KOSONG. Budget diberi lantai 256 dan retry otomatis di bawah.
+  const genCfg = { temperature: opts.temperature ?? 0.7, maxOutputTokens: Math.max(opts.maxTokens ?? 8192, 256) };
+  try { genCfg.thinkingConfig = { thinkingBudget: 0 }; } catch {}
   if (opts.json) genCfg.responseMimeType = 'application/json';
   const body = { contents, generationConfig: genCfg };
   if (sys) body.systemInstruction = { parts: [{ text: sys }] };
-  const url = p.ep + '/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(s.apiKey);
-  let res = await fetchTimeout(url, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) });
-  if (!res.ok && opts.json && res.status === 400) {
-    delete genCfg.responseMimeType;
-    res = await fetchTimeout(url, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) });
+  const c = aiConf();
+  // ---- fallback model otomatis: 404 = model dipensiunkan Google → cai pengganti berurutan ----
+  const chain = [model, ...(SITE_CONFIG.ai.fallbacks || []).filter(x => x !== model)];
+  let res = null, lastErr = null, usedModel = model;
+  for (const m of chain) {
+    const base = p.ep + '/' + encodeURIComponent(m) + ':generateContent';
+    const url = base + '?key=' + encodeURIComponent(c.apiKey);
+    try {
+      res = await fetchTimeout(url, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) });
+      // Key format baru Google (prefix "AQ.") kadang ditolak via ?key= → fallback header khusus
+      if (res.status === 401 && c.apiKey.startsWith('AQ.')) {
+        res = await fetchTimeout(base, { method:'POST', headers:{ 'Content-Type':'application/json', 'x-goog-api-key': c.apiKey }, body: JSON.stringify(body) });
+      }
+      // mode JSON ditolak model tertentu (400) → ulangi tanpa responseMimeType
+      if (!res.ok && res.status === 400 && opts.json && genCfg.responseMimeType) {
+        delete genCfg.responseMimeType;
+        res = await fetchTimeout(base, { method:'POST', headers:{ 'Content-Type':'application/json', 'x-goog-api-key': c.apiKey }, body: JSON.stringify(body) });
+      }
+      if (res.ok) { usedModel = m; break; }
+    } catch (e) { lastErr = e; res = null; }
+    const is404 = res && res.status === 404;
+    const is401 = res && res.status === 401;
+    if (!is404 && !is401) break;        // error lain (429/400/5xx) → fallback tidak menolong, langsung gagal
+    if (is401) break;                   // key salah → ganti model percuma
+    lastErr = new Error(await readAPIError(res));
+    res = null;
   }
+  if (!res) throw lastErr || new Error('Koneksi ke Gemini gagal.');
   if (!res.ok) throw new Error(await readAPIError(res));
-  const data = await res.json();
-  const cand = data.candidates?.[0];
-  const text = (cand?.content?.parts || []).map(x => x.text || '').join('');
-  if (!text) throw new Error(cand?.finishReason === 'SAFETY' ? 'Respons ditolak filter keamanan Gemini. Ubah prompt / ganti provider.' : 'Respons AI kosong. Coba lagi.');
+  if (usedModel !== model) {            // pengganti terbukti jalan → hafalkan agar tidak mencoba 404 lagi
+    localStorage.setItem('sea_gm_model', usedModel);
+    toast('ℹ️ Model <b>' + esc(model) + '</b> sudah tidak tersedia — otomatis memakai <b>' + esc(usedModel) + '</b>.', 'info', 6000);
+  }
+  model = usedModel;
+  let data = await res.json();
+  let cand = data.candidates?.[0];
+  // gabung hanya parts teks jawaban (bukan "thought" internal model thinking)
+  const pickText = cd => (cd?.content?.parts || []).filter(x => x.text && !x.thought).map(x => x.text).join('');
+  let text = pickText(cand).trim();
+  // respon kosong? (budget habis untuk thinking, filter keamanan, dsb.) → retry hingga 2× dengan budget 3×
+  const activeUrl = p.ep + '/' + encodeURIComponent(model) + ':generateContent' + '?key=' + encodeURIComponent(c.apiKey);
+  for (let attempt = 0; attempt < 2 && !text; attempt++) {
+    const finish = cand?.finishReason || data.promptFeedback?.blockReason;
+    if (finish === 'SAFETY' || data.promptFeedback?.blockReason) break;      // filter keamanan: retry tidak akan menolong
+    genCfg.maxOutputTokens = Math.min(genCfg.maxOutputTokens * 3, 65536);
+    try { genCfg.thinkingConfig = { thinkingBudget: 0 }; } catch {}
+    const r2 = await fetchTimeout(activeUrl, { method:'POST', headers:{ 'Content-Type':'application/json', 'x-goog-api-key': c.apiKey }, body: JSON.stringify(body) });
+    if (!r2.ok) break;
+    data = await r2.json(); cand = data.candidates?.[0]; text = pickText(cand).trim();
+  }
+  if (!text) {
+    const finish = cand?.finishReason || data.promptFeedback?.blockReason || '';
+    throw new Error(finish === 'SAFETY' || data.promptFeedback?.blockReason
+      ? 'Respons ditolak filter keamanan Gemini. Ubah prompt / ganti provider.'
+      : 'Respons AI kosong (' + (finish || 'tanpa finishReason') + ', model: ' + model + '). Coba lagi / ganti model.');
+  }
   return text;
 }
 function extractJSON(text){
@@ -524,38 +748,100 @@ async function aiTestConnection(){
 
 /* ================================================================
    TTS NYATA — Web Speech API (default) / OpenAI TTS (neural)
+   MULTI-SPEAKER: naskah dialog (Speaker A:/B:/…) dibacakan dengan
+   suara BERBEDA per pembicara, agar percakapan terdengar natural.
    ================================================================ */
 let ttsAudioEl = null;
 let ttsVoices = [];
+let ttsRunToken = 0;               // di-bump stopTTS() → memutus pemutaran berurutan lama
 function ttsLoadVoices(){
   try { ttsVoices = speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith('en')); } catch { ttsVoices = []; }
 }
 if ('speechSynthesis' in window) { ttsLoadVoices(); speechSynthesis.onvoiceschanged = ttsLoadVoices; }
-function stopTTS(){ try { speechSynthesis.cancel(); } catch {} if (ttsAudioEl) { ttsAudioEl.pause(); ttsAudioEl = null; } }
-async function ttsSpeak(text, opts = {}){
-  stopTTS();
-  const s = state.settings;
-  const clean = String(text).replace(/[*#`>]/g, '').slice(0, 3800);
-  if (s.ttsEngine === 'openai' && s.apiKey && s.provider === 'openai') {
-    const res = await fetchTimeout('https://api.openai.com/v1/audio/speech', {
-      method:'POST',
-      headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + s.apiKey },
-      body: JSON.stringify({ model:'tts-1', voice: s.ttsOpenAIVoice || 'alloy', input: clean, speed: clamp(s.ttsRate || 1, .5, 2) })
-    });
-    if (!res.ok) throw new Error('OpenAI TTS error ' + res.status + ': ' + (await res.text().catch(() => '')).slice(0,150));
-    const blob = await res.blob();
-    ttsAudioEl = new Audio(URL.createObjectURL(blob));
-    await ttsAudioEl.play();
-    return new Promise(r => { ttsAudioEl.onended = r; });
+function stopTTS(){ ttsRunToken++; try { speechSynthesis.cancel(); } catch {} if (ttsAudioEl) { ttsAudioEl.pause(); ttsAudioEl = null; } }
+
+/* Pisahkan naskah menjadi baris ber-label pembicara.
+   Mendeteksi "Speaker A: …", "B: …", "Interviewer: …", "Rina: …", dsb. */
+function parseDialogScript(text){
+  const lines = String(text).split(/\n+/).map(l => l.trim()).filter(Boolean);
+  const out = [];
+  for (const l of lines) {
+    const m = l.match(/^([A-Za-z][A-Za-z .'-]{0,29})\s*:\s*(.+)$/);
+    const body = (m ? m[2] : l).replace(/[*#`>_]/g, '').replace(/\s+/g, ' ').trim();
+    if (body) out.push({ speaker: m ? m[1].trim() : null, text: body.slice(0, 600) });
   }
+  const named = out.filter(x => x.speaker);
+  const uniq = [...new Set(named.map(x => x.speaker.toLowerCase()))];
+  return { lines: out, isDialog: uniq.length >= 2 && named.length >= 2 };
+}
+
+async function ttsOpenAILine(text, voice, speed){
+  const res = await fetchTimeout('https://api.openai.com/v1/audio/speech', {
+    method:'POST',
+    headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + aiConf().apiKey },
+    body: JSON.stringify({ model:'tts-1', voice, input: text, speed })
+  });
+  if (!res.ok) throw new Error('OpenAI TTS error ' + res.status + ': ' + (await res.text().catch(() => '')).slice(0,150));
+  const blob = await res.blob();
+  const au = new Audio(URL.createObjectURL(blob));
+  ttsAudioEl = au;
+  await au.play();
+  return new Promise(r => { au.onended = r; au.onerror = r; });
+}
+
+function ttsBrowserLine(text, { voice, pitch, rate }){
+  return new Promise(resolve => {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US';
+    u.rate = rate; u.pitch = pitch;
+    if (voice) u.voice = voice;
+    u.onend = resolve; u.onerror = resolve;   // cancel dihentikan lewat token, bukan reject
+    speechSynthesis.speak(u);
+  });
+}
+
+/* Bacakan naskah dialog: tiap pembicara → voice/pitch berbeda. */
+async function ttsSpeakDialog(text, opts = {}){
+  const s = state ? state.settings : DEFAULT_STATE.settings;
+  const rate = clamp(opts.rate ?? s.ttsRate ?? 1, .5, 2);
+  const { lines, isDialog } = parseDialogScript(text);
+  if (!isDialog) return ttsSpeak(text, opts);          // monolog → satu suara ( perilaku lama)
+  stopTTS();
+  const token = ttsRunToken;
+  const useOpenAI = SITE_CONFIG.tts.engine === 'openai' && aiConfigured() && SITE_CONFIG.ai.provider === 'openai';
+  if (!useOpenAI && !('speechSynthesis' in window)) throw new Error('Browser tidak mendukung Text-to-Speech. Gunakan Chrome/Edge, atau aktifkan OpenAI TTS di Pengaturan.');
+  // dialog sangat panjang di engine OpenAI = banyak request HTTP → batasi agar tetap cepat
+  if (useOpenAI && lines.length > 12) return ttsOpenAILine(lines.map(l => l.text).join(' '), 'alloy', rate);
+  // pemetaan pembicara → suara; voice pilihan user dipakai pembicara pertama, sisanya bergilir
+  const speakers = [...new Set(lines.filter(l => l.speaker).map(l => l.speaker.toLowerCase()))];
+  const prefVoice = ttsVoices.find(x => x.voiceURI === s.ttsVoice) || null;
+  const others = ttsVoices.filter(v => v !== prefVoice);
+  const pool = [prefVoice].concat(others).filter(Boolean);   // pool suara unik; kosong → pitch-only
+  const PITCH = [1.0, 0.8, 1.18, 0.9, 1.1, 0.85, 1.15];     // pembeda cadangan bila voice cuma 1 (umum di HP)
+  const oaVoices = ['alloy', 'echo', 'nova', 'onyx', 'fable', 'shimmer'];
+  const confOf = sp => {
+    const i = speakers.indexOf(sp);
+    return { voice: pool.length ? pool[i % pool.length] : null, pitch: PITCH[i % PITCH.length], oaVoice: oaVoices[i % oaVoices.length] };
+  };
+  for (const ln of lines) {
+    if (token !== ttsRunToken) return;                 // dihentikan pengguna / diganti pemutaran lain
+    const cfg = ln.speaker ? confOf(ln.speaker.toLowerCase()) : { voice: pool[0] || null, pitch: 1, oaVoice: 'alloy' };
+    if (useOpenAI) await ttsOpenAILine(ln.text, cfg.oaVoice, rate);
+    else await ttsBrowserLine(ln.text, { voice: cfg.voice, pitch: cfg.pitch, rate });
+  }
+}
+
+async function ttsSpeak(text, opts = {}){
+  const d = parseDialogScript(text);
+  if (d.isDialog) return ttsSpeakDialog(text, opts);   // deteksi otomatis → multi-speaker
+  stopTTS();
+  const s = state ? state.settings : DEFAULT_STATE.settings;
+  const clean = String(text).replace(/[*#`>]/g, '').slice(0, 3800);
+  if (SITE_CONFIG.tts.engine === 'openai' && aiConfigured() && SITE_CONFIG.ai.provider === 'openai')
+    return ttsOpenAILine(clean, 'alloy', clamp(s.ttsRate || 1, .5, 2));
   if (!('speechSynthesis' in window)) throw new Error('Browser tidak mendukung Text-to-Speech. Gunakan Chrome/Edge, atau aktifkan OpenAI TTS di Pengaturan.');
-  const u = new SpeechSynthesisUtterance(clean);
-  u.lang = 'en-US';
-  u.rate = clamp(s.ttsRate || 1, .5, 2);
   const v = ttsVoices.find(x => x.voiceURI === s.ttsVoice) || ttsVoices[0];
-  if (v) u.voice = v;
-  speechSynthesis.speak(u);
-  return new Promise(r => { u.onend = r; u.onerror = r; });
+  return ttsBrowserLine(clean, { voice: v, pitch: 1, rate: clamp(s.ttsRate || 1, .5, 2) });
 }
 
 /* ================================================================
@@ -589,9 +875,8 @@ function sttOnce(lang = 'en-US', { maxSeconds = 20, onStatus } = {}){
   });
 }
 async function sttWhisper({ maxSeconds = 20, onStatus } = {}){
-  const s = state.settings;
-  if (!s.apiKey) throw new Error('Whisper butuh API key (Pengaturan). Atau gunakan browser Chrome/Edge untuk Web Speech API.');
-  if (s.provider !== 'openai') throw new Error('Whisper hanya tersedia lewat provider OpenAI. Ganti provider ke OpenAI di Pengaturan, atau pakai Chrome (Web Speech).');
+  if (!aiConfigured()) throw new Error('Whisper butuh AI aktif — pemilik situs belum mengisi SITE_CONFIG.');
+  if (SITE_CONFIG.ai.provider !== 'openai') throw new Error('Whisper hanya untuk provider OpenAI (ganti SITE_CONFIG), atau pakai Chrome (Web Speech).');
   onStatus && onStatus({ state:'recording' });
   const stream = await navigator.mediaDevices.getUserMedia({ audio:true });
   const rec = new MediaRecorder(stream);
@@ -610,7 +895,7 @@ async function sttWhisper({ maxSeconds = 20, onStatus } = {}){
   fd.append('model', 'whisper-1');
   fd.append('language', 'en');
   const res = await fetchTimeout('https://api.openai.com/v1/audio/transcriptions', {
-    method:'POST', headers:{ 'Authorization':'Bearer ' + s.apiKey }, body: fd
+    method:'POST', headers:{ 'Authorization':'Bearer ' + aiConf().apiKey }, body: fd
   });
   if (!res.ok) throw new Error('Whisper error ' + res.status + ': ' + (await res.text().catch(() => '')).slice(0,150));
   const data = await res.json();
@@ -648,6 +933,12 @@ function renderTabbar(){
   $$('#tabbarIn .tab').forEach(b => b.addEventListener('click', () => nav(b.dataset.nav)));
 }
 function renderTopbar(){
+  if (!state) return;
+  const who = AUTH.user ? AUTH.user.name : (state.profile.name || 'Tamu');
+  $('#btnAccount').innerHTML = AUTH.user
+    ? '<span style="display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--secondary));color:#fff;font-size:.7rem;font-weight:700">' + esc((AUTH.user.name||'?').slice(0,1).toUpperCase()) + '</span>'
+    : '👤';
+  $('#btnAccount').title = AUTH.user ? AUTH.user.email + ' — klik untuk keluar' : 'Tamu — klik untuk masuk / daftar';
   const lv = state.profile.level ? esc(state.profile.level) : '—';
   $('#statChips').innerHTML =
     '<span class="chipstat">🎖️ <b>' + lv + '</b></span>' +
@@ -688,7 +979,6 @@ function skillValues(){
 function needsOnboarding(){ return !state.profile.createdAt; }
 function viewOnboarding(v){
   document.title = 'Mulai — Scholar English AI';
-  const p = PROVIDERS[state.settings.provider] || PROVIDERS.openai;
   v.innerHTML =
   '<div style="max-width:560px;margin:4vh auto 0">' +
   '<div class="card" style="text-align:center;padding:28px 22px">' +
@@ -696,7 +986,7 @@ function viewOnboarding(v){
     '<h1 style="font-size:1.5rem">Scholar English AI</h1>' +
     '<p style="color:var(--muted);font-size:.92rem">AI English Coach pribadi untuk TOEFL/IELTS & beasiswa S2-mu.<br>Placement test · Roadmap 90 hari · AI Tutor · Listening · Reading · Speaking · Writing · Vocabulary SRS · Simulasi TOEFL.</p>' +
     '<div class="row" style="justify-content:center;gap:8px">' +
-      '<span class="pill blue">🤖 AI nyata via API key-mu</span><span class="pill teal">🎙️ STT & TTS nyata</span><span class="pill amber">☁️ Sinkron Supabase opsional</span>' +
+      '<span class="pill blue">🤖 AI aktif — tanpa perlu key</span><span class="pill teal">🎙️ STT & TTS nyata</span><span class="pill amber">☁️ Akun multi-pengguna</span>' +
     '</div>' +
   '</div>' +
   '<div class="card"><h3>1 · Profil kamu</h3>' +
@@ -704,30 +994,10 @@ function viewOnboarding(v){
     '<div class="grid2"><div class="field"><label class="label">Target skor TOEFL (iBT)</label><select class="select" id="obTarget"><option>80</option><option>90</option><option selected>100</option><option>110</option></select></div>' +
     '<div class="field"><label class="label">Tanggal ujian (opsional)</label><input class="input" id="obDate" type="date"></div></div>' +
   '</div>' +
-  '<div class="card"><h3>2 · Sambungkan AI</h3>' +
-    '<p class="sec-sub">Aplikasi memanggil AI sungguhan lewat API key <b>milikmu</b> — key tersimpan hanya di browser ini, tidak dikirim ke mana pun selain provider AI.</p>' +
-    '<div class="field"><label class="label">Provider</label><select class="select" id="obProvider">' +
-      Object.entries(PROVIDERS).map(([k,pp]) => '<option value="'+k+'"'+(k===state.settings.provider?' selected':'')+'>'+pp.label+'</option>').join('') + '</select></div>' +
-    '<div class="field"><label class="label">Model</label><input class="input" id="obModel" list="obModels" value="' + esc(state.settings.model) + '">' +
-      '<datalist id="obModels">' + p.models.map(m => '<option value="'+m+'">').join('') + '</datalist>' +
-      '<div class="hint" id="obKeyHint">Dapatkan key gratis/berbayar: <a href="'+p.keyUrl+'" target="_blank" rel="noopener">'+p.keyUrl+'</a></div></div>' +
-    '<div class="field"><label class="label">API Key</label><input class="input" id="obKey" type="password" placeholder="sk-… / AIza… / gsk_…" autocomplete="off"></div>' +
-    '<div class="row"><button class="btn btn-ghost btn-sm" id="obTest">🔌 Test koneksi</button><span id="obTestOut" style="font-size:.85rem;color:var(--muted)"></span></div>' +
-  '</div>' +
+  (aiConfigured() ? '' :
+  '<div class="card" style="border-left:4px solid var(--accent)"><h3>2 · AI</h3><p class="sec-sub" style="margin:0">🟡 AI belum aktif — pemilik situs perlu mengisi <b>SITE_CONFIG</b> di <span class="mono">index.html</span>. Kamu tetap bisa menyimpan profil & progres; fitur AI menyala setelah konfigurasi.</p></div>') +
   '<button class="btn btn-primary btn-block" id="obStart" style="margin-bottom:40px">🚀 Mulai &amp; Ambil Placement Test</button>' +
   '<p class="hint" style="text-align:center;margin-bottom:40px">Placement test (± 5 menit) menentukan level CEFR & roadmap personal-mu.</p></div>';
-  $('#obProvider').addEventListener('change', e => {
-    const pp = PROVIDERS[e.target.value];
-    $('#obModel').value = pp.models[0];
-    $('#obKeyHint').innerHTML = 'Dapatkan key: <a href="'+pp.keyUrl+'" target="_blank" rel="noopener">'+pp.keyUrl+'</a>';
-    $('#obModels').innerHTML = pp.models.map(m => '<option value="'+m+'">').join('');
-  });
-  $('#obTest').addEventListener('click', e => withLoading(e.currentTarget, async () => {
-    $('#obTestOut').textContent = 'Mengetes…';
-    patchState(s => { s.settings.provider = $('#obProvider').value; s.settings.model = $('#obModel').value.trim(); s.settings.apiKey = $('#obKey').value.trim(); });
-    const r = await aiTestConnection();
-    $('#obTestOut').innerHTML = '✅ Tersambung <b>' + esc(r.reply) + '</b> (' + r.ms + ' ms)';
-  }, 'Mengetes…').catch(er => { $('#obTestOut').innerHTML = '❌ ' + esc(er.message); }));
   $('#obStart').addEventListener('click', e => withLoading(e.currentTarget, () => {
     const name = $('#obName').value.trim();
     if (!name) { toast('Isi nama dulu ya 😊', 'warn'); throw new Error('skip'); }
@@ -736,19 +1006,22 @@ function viewOnboarding(v){
       s.profile.targetToefl = +$('#obTarget').value;
       s.profile.examDate = $('#obDate').value;
       s.profile.createdAt = new Date().toISOString();
-      s.settings.provider = $('#obProvider').value;
-      s.settings.model = $('#obModel').value.trim() || PROVIDERS[$('#obProvider').value].models[0];
-      s.settings.apiKey = $('#obKey').value.trim();
     });
-    if (!state.settings.apiKey) toast('💡 Tanpa API key, fitur AI tidak bisa jalan. Isi nanti di Pengaturan ⚙️.', 'warn', 6000);
+    cloudSyncRecord('users', { id: AUTH.user?.id, email: AUTH.user?.email || null, full_name: state.profile.name, target_toefl: state.profile.targetToefl, exam_date: state.profile.examDate || null, level: state.profile.level || null });   // v2 granular
+    if (!aiConfigured()) toast('🟡 AI belum aktif (pemilik situs perlu mengisi SITE_CONFIG). Progres tetap tersimpan.', 'warn', 6000);
     nav('placement');
   }, 'Menyimpan…').catch(er => { if (er.message !== 'skip') toastErr(er); }));
 }
 
 /* ================= TOPBAR EVENTS ================= */
-$('#btnTheme').addEventListener('click', () => patchState(s => { s.settings.theme = s.settings.theme === 'dark' ? 'light' : 'dark'; }));
+$('#btnTheme').addEventListener('click', () => { if (state) patchState(s => { s.settings.theme = s.settings.theme === 'dark' ? 'light' : 'dark'; }); });
 $('#btnSettings').addEventListener('click', () => openSettings());
 $('#btnTutor').addEventListener('click', () => nav('tutor'));
+$('#btnAccount').addEventListener('click', () => {
+  if (AUTH.user) accountMenu();
+  else if (cloudConfigured()) nav('auth');
+  else toast('🔐 Multi-akun belum aktif — pemilik situs perlu mengisi <b>SITE_CONFIG.supabase</b> di index.html.', 'warn', 6000);
+});
 document.body.addEventListener('click', e => {
   const a = e.target.closest('[data-nav]');
   if (a) { e.preventDefault(); nav(a.dataset.nav); }
@@ -776,7 +1049,7 @@ VIEWS.home = v => {
   const ibt = Math.round(avg * 1.2);
   const gap = p.targetToefl ? ibt - Math.round(p.targetToefl * 0.833) : 0;
   v.innerHTML =
-  '<h2 class="sec-title">Halo, ' + esc(p.name || 'Sahabat Beasiswa') + '! 👋</h2>' +
+  '<h2 class="sec-title">Halo, ' + esc(AUTH.user ? AUTH.user.name : (p.name || 'Sahabat Beasiswa')) + '! 👋</h2>' +
   '<p class="sec-sub">' + (p.level ? 'Level-mu <b>' + p.level + '</b> · ' + CEFR_DESC[p.level] : 'Ambil placement test untuk menentukan level-mu.') + '</p>' +
   '<div class="grid3 reveal">' +
     '<div class="stat-mini"><b>⚡ ' + state.gamify.xp + '</b><span>Total XP</span></div>' +
@@ -817,7 +1090,7 @@ VIEWS.home = v => {
    ================================================================ */
 let plq = null; // {qs, i, answers}
 VIEWS.placement = v => {
-  if (!state.settings.apiKey) { viewNoKey(v, 'Placement Test'); return; }
+  if (!aiConfigured()) { viewNoAI(v, 'Placement Test'); return; }
   if (plq && plq.i < plq.qs.length) return renderPlQ(v);
   if (plq && plq.i >= plq.qs.length) return renderPlResult(v);
   const prev = state.placement;
@@ -833,24 +1106,14 @@ VIEWS.placement = v => {
     .then(() => { render(); })
     .catch(er => { $('#plErr').innerHTML = '<div class="diff" style="border-left-color:var(--danger)"><div class="why">⚠️ ' + esc(er.message) + '</div></div>'; }));
 };
-function viewNoKey(v, fitur){
+function viewNoAI(v, fitur){
   v.innerHTML =
-  '<h2 class="sec-title">🔑 Sambungkan AI dulu</h2>' +
-  '<p class="sec-sub">Fitur <b>' + esc(fitur) + '</b> memanggil AI sungguhan, jadi butuh API key. Key-mu tersimpan hanya di browser ini.</p>' +
+  '<h2 class="sec-title">🤖 AI belum aktif</h2>' +
+  '<p class="sec-sub">Fitur <b>' + esc(fitur) + '</b> memanggil AI sungguhan. Pemilik situs cukup mengisi <b>SITE_CONFIG</b> di bagian atas file <span class="mono">index.html</span> (satu kali, ± 2 menit — panduan ada di README).</p>' +
   '<div class="card">' +
-  '<div class="field"><label class="label">Provider</label><select class="select" id="nkProvider">' +
-  Object.entries(PROVIDERS).map(([k,pp]) => '<option value="'+k+'"'+(k===state.settings.provider?' selected':'')+'>'+pp.label+'</option>').join('') + '</select></div>' +
-  '<div class="field"><label class="label">API Key</label><input class="input" id="nkKey" type="password" placeholder="sk-… / AIza… / gsk_…" autocomplete="off"></div>' +
-  '<div class="row"><button class="btn btn-primary btn-sm" id="nkSave">💾 Simpan &amp; Lanjut</button>' +
-  '<a class="btn btn-ghost btn-sm" id="nkUrl" href="' + PROVIDERS[state.settings.provider].keyUrl + '" target="_blank" rel="noopener">Dapatkan key ↗</a></div></div>';
-  $('#nkProvider').addEventListener('change', e => { $('#nkUrl').href = PROVIDERS[e.target.value].keyUrl; });
-  $('#nkSave').addEventListener('click', () => {
-    const key = $('#nkKey').value.trim();
-    if (!key) { toast('Key masih kosong', 'warn'); return; }
-    patchState(s => { s.settings.provider = $('#nkProvider').value; s.settings.apiKey = key; s.settings.model = s.settings.model || PROVIDERS[s.settings.provider].models[0]; });
-    toast('API key tersimpan ✅', 'ok');
-    render();
-  });
+  '<p style="font-size:.86rem;color:var(--muted)">Setelah diisi, <b>semua pengunjung</b> langsung bisa memakai seluruh fitur AI tanpa memasukkan key apa pun.</p>' +
+  '<div class="row"><a class="btn btn-ghost btn-sm" href="README.md" target="_blank" rel="noopener">📖 Buka README</a>' +
+  '<button class="btn btn-primary btn-sm" data-nav="home">← Kembali</button></div></div>';
 }
 async function generatePlacement(){
   const lvHint = state.profile.level || 'mixed A2-C1';
@@ -860,7 +1123,7 @@ async function generatePlacement(){
 - 3 Grammar (MCQ, sentence completion)
 - 3 Vocabulary (MCQ, meaning/synonym in context)
 - 2 Reading (short passage 60-90 words inside "stem", question about it)
-- 3 Listening (the TEXT TO BE READ ALOUD goes in "audio"; "stem" is a question about the audio WITHOUT quoting it)
+- 3 Listening (the TEXT TO BE READ ALOUD goes in "audio"; "stem" is a question about the audio WITHOUT quoting it). If the situation is a conversation, write "audio" as dialogue lines each prefixed "Speaker A:" / "Speaker B:" — the app reads each speaker with a DIFFERENT voice; never unlabeled dialogue.
 - 4 Speaking/Usage (most appropriate response, pragmatics, politeness)
 Difficulty escalates from 1 (easy) to 5 (hard) across the whole test.
 Schema: {"questions":[{"section":"Grammar|Vocabulary|Reading|Listening|Speaking","difficulty":1,"stem":"...","audio":"only for Listening, else empty string","options":["a","b","c","d"],"answer":0,"expl":"short explanation"}]}
@@ -971,7 +1234,7 @@ Rules: exactly ${to-from+1} objects, day increments from ${from} to ${to}; 3-5 t
   saveState();
 }
 VIEWS.roadmap = v => {
-  if (!state.settings.apiKey) { viewNoKey(v, 'Roadmap 90 Hari'); return; }
+  if (!aiConfigured()) { viewNoAI(v, 'Roadmap 90 Hari'); return; }
   if (!state.roadmap) {
     v.innerHTML = '<h2 class="sec-title">🗺️ Roadmap 90 Hari</h2><p class="sec-sub">AI akan menyusun rencana 90 hari personal berdasarkan level <b>' + (state.profile.level||'—') + '</b> dan target TOEFL-mu.</p>' +
     '<button class="btn btn-primary btn-block" id="rmGen">🤖 Generate Roadmap via AI</button><p class="hint" style="text-align:center">3 panggilan AI (30 hari × 3 fase) — ± 30-60 detik.</p><div id="rmErr"></div>';
@@ -1038,9 +1301,9 @@ VIEWS.more = v => {
   menuCard('🧭','var(--primary-soft)','Placement Test (ulang)','Tes ulang untuk update level & roadmap','placement') +
   menuCard('🗺️','var(--primary-soft)','Roadmap 90 Hari','Rencana personal harian','roadmap') +
   menuCard('👤','var(--surface-3)','Profil & Achievements','Statistik, histori, badge, target','profile') +
-  menuCard('⚙️','var(--surface-3)','Pengaturan','API key, TTS/STT, tema, data','settings') +
+  menuCard('⚙️','var(--surface-3)','Pengaturan','Akun, TTS/STT, bahasa, tema, data','settings') +
   '<div class="card card-tight" style="margin-top:16px"><h3 style="font-size:.95rem">Tentang</h3>' +
-  '<p style="font-size:.82rem;color:var(--muted)">Scholar English AI — satu file HTML, semua fitur berjalan online via API AI milikmu (OpenAI · Gemini · Groq · OpenRouter). Data tersimpan lokal di browser + sinkron cloud opsional via Supabase.</p></div>';
+  '<p style="font-size:.82rem;color:var(--muted)">Scholar English AI — satu file HTML, AI tertanam via SITE_CONFIG (pemilik situs mengisi sekali; pengunjung tanpa key). Multi-akun Supabase: tiap pengguna punya progres cloud sendiri; tamu = lokal.</p></div>';
 };
 /* ================================================================
    NAV bersih-bersih timer saat pindah view
@@ -1098,7 +1361,7 @@ VIEWS.toefl = v => {
   }
   if (sim && sim.phase === 'test') return renderSimTest(v);
   if (sim && sim.phase === 'result') return renderSimResult(v);
-  if (!state.settings.apiKey) { viewNoKey(v, 'Simulasi TOEFL'); return; }
+  if (!aiConfigured()) { viewNoAI(v, 'Simulasi TOEFL'); return; }
   const hist = state.practice.sims.slice().reverse();
   const best = hist.length ? Math.max(...hist.map(h => h.ibt)) : null;
   const avg = Math.round(SKILLS.reduce((a,k) => a + (state.progress[k]||0), 0) / SKILLS.length);
@@ -1225,6 +1488,7 @@ function finishSection(auto){
     const ibt = Math.round((L + S + R) / 3 * 1.2);
     sim.final = { ibt, L, S, R, date:new Date().toISOString() };
     patchState(s => { s.practice.sims.push(sim.final); });
+    cloudSyncRecord('toefl_scores', { id:'sim_' + sim.final.date, ibt:sim.final.ibt, listening:sim.final.L, structure:sim.final.S, reading:sim.final.R, taken_at:sim.final.date });   // v2 granular
     stopTTS();
     awardXP(100, 'menyelesaikan simulasi TOEFL');
     render();
@@ -1257,7 +1521,7 @@ VIEWS.challenge = v => {
   if (chal && chal.step === 'quiz') return renderChalQ(v);
   if (chal && chal.step === 'speak') return renderChalSpeak(v);
   if (chal && chal.step === 'done') return renderChalDone(v);
-  if (!state.settings.apiKey) { viewNoKey(v, 'Daily Challenge'); return; }
+  if (!aiConfigured()) { viewNoAI(v, 'Daily Challenge'); return; }
   const doneToday = state.practice.challenges.find(c => c.date.slice(0,10) === todayKey());
   v.innerHTML =
   '<h2 class="sec-title">🔥 Daily Challenge</h2>' +
@@ -1273,7 +1537,7 @@ VIEWS.challenge = v => {
     const data = await aiJSON('You create daily mixed practice for Indonesian English learners.',
       `Level: ${lv}. Create today's daily challenge.
 Schema: {"items":[{"section":"Vocabulary|Grammar|Listening","stem":"...","audio":"only Listening: text to be read aloud, else empty","options":["a","b","c","d"],"answer":0,"expl":"Indonesian explanation"}],"speak_prompt":"a short speaking task prompt (2-3 sentences max, e.g. 'Describe your study plan for this month.')"}
-Rules: exactly 5 items — 2 Vocabulary, 2 Grammar, 1 Listening; options exactly 4; answer 0-3.`,
+Rules: exactly 5 items — 2 Vocabulary, 2 Grammar, 1 Listening; options exactly 4; answer 0-3. For the Listening item, if it is a conversation write "audio" as dialogue lines prefixed "Speaker A:" / "Speaker B:" (the app reads each speaker with a different voice); else a monologue.`,
       { temperature:0.95, maxTokens:2500 });
     const items = (data.items||[]).filter(q => q && Array.isArray(q.options));
     if (items.length < 4) throw new Error('Misi tidak lengkap, coba lagi.');
@@ -1353,6 +1617,7 @@ function renderChalSpeak(v){
       chal.xp = xp;
       const correct = chal.correct, totalQ = chal.items.length;
       patchState(s => { s.practice.challenges.push({ date:new Date().toISOString(), score, xp, correct, totalQ }); });
+      cloudSyncRecord('practice_history', { id:'challenge_' + Date.now(), kind:'challenge', score, meta:{ xp, correct, totalQ } });   // v2 granular
       updateSkill('Speaking', score);
       updateSkill('Grammar', Math.round(chal.correct/chal.items.length*100));
       awardXP(xp, 'Daily Challenge');
@@ -1396,7 +1661,7 @@ function practiceHistory(arr){
     '<span style="font-size:.74rem;color:var(--muted)">riwayat terakhir</span></div>';
 }
 function renderReading(v){
-  if (!state.settings.apiKey) { viewNoKey(v, 'Reading Practice'); return; }
+  if (!aiConfigured()) { viewNoAI(v, 'Reading Practice'); return; }
   if (readingEx) return renderReadingEx(v);
   const hist = state.practice.reading;
   v.innerHTML =
@@ -1474,7 +1739,8 @@ function renderReadingEx(v){
     });
     const pct = Math.round(correct/ex.questions.length*100);
     updateSkill('Reading', pct);
-    patchState(s => { s.practice.reading.push({ date:new Date().toISOString(), score:pct, title:ex.title }); });
+      patchState(s => { s.practice.reading.push({ date:new Date().toISOString(), score:pct, title:ex.title }); });
+      cloudSyncRecord('practice_history', { id:'reading_' + Date.now(), kind:'reading', score:pct, meta:{ title:ex.title } });   // v2 granular
     awardXP(15 + Math.round(pct/5), 'Reading Practice');
     $('#rdScore').innerHTML = '<div class="scorebox" style="margin-top:12px"><b>' + pct + '</b><span style="color:var(--muted)">' + correct + '/' + ex.questions.length + ' benar</span></div>' +
     '<button class="btn btn-teal btn-block" id="rdNew">🔁 Latihan baru</button>';
@@ -1507,7 +1773,7 @@ Schema: {"word":"...","pos":"part of speech (English)","ipa":"IPA pronunciation"
 }
 const LISTEN_CATS = ['Daily Conversation','Academic Lecture','TOEFL Conversation','IELTS Section 1'];
 function renderListening(v){
-  if (!state.settings.apiKey) { viewNoKey(v, 'Listening Practice'); return; }
+  if (!aiConfigured()) { viewNoAI(v, 'Listening Practice'); return; }
   if (listeningEx) return renderListeningEx(v);
   const hist = state.practice.listening;
   v.innerHTML =
@@ -1588,6 +1854,7 @@ function renderListeningEx(v){
     const pct = Math.round(correct/ex.questions.length*100);
     updateSkill('Listening', pct);
     patchState(s => { s.practice.listening.push({ date:new Date().toISOString(), score:pct, title:ex.title }); });
+    cloudSyncRecord('practice_history', { id:'listening_' + Date.now(), kind:'listening', score:pct, meta:{ title:ex.title } });   // v2 granular
     awardXP(15 + Math.round(pct/5), 'Listening Practice');
     $('#lsScore').innerHTML = '<div class="scorebox" style="margin-top:12px"><b>' + pct + '</b><span style="color:var(--muted)">' + correct + '/' + ex.questions.length + ' benar</span></div>' +
     '<button class="btn btn-teal btn-block" id="lsNew">🔁 Latihan baru</button>';
@@ -1613,7 +1880,7 @@ VIEWS.speak = v => {
 };
 const CONV_SCENARIOS = ['Scholarship Interview','Academic Discussion','Presentation Q&A','Daily Conversation'];
 function renderConv(v){
-  if (!state.settings.apiKey) { viewNoKey(v, 'AI Conversation Partner'); return; }
+  if (!aiConfigured()) { viewNoAI(v, 'AI Conversation Partner'); return; }
   if (conv) return conv.done ? renderConvSessionDone(v) : renderConvSession(v);
   const hist = state.practice.speaking;
   v.innerHTML =
@@ -1736,7 +2003,7 @@ function renderConvSessionDone(v){
   $('#cvAgain').addEventListener('click', () => { conv = null; render(); });
 }
 function renderPron(v){
-  if (!state.settings.apiKey) { viewNoKey(v, 'Pronunciation Checker'); return; }
+  if (!aiConfigured()) { viewNoAI(v, 'Pronunciation Checker'); return; }
   if (pron && pron.done) return renderPronResult(v);
   if (pron) return renderPronSession(v);
   const hist = state.practice.speaking.filter(s => s.type === 'pron');
@@ -1872,7 +2139,7 @@ VIEWS.write = v => {
   writeTab === 'grammar' ? renderGrammar($('#writeBody')) : renderEssay($('#writeBody'));
 };
 function renderGrammar(v){
-  if (!state.settings.apiKey) { viewNoKey(v, 'Grammar Checker'); return; }
+  if (!aiConfigured()) { viewNoAI(v, 'Grammar Checker'); return; }
   const hist = state.practice.grammar;
   v.innerHTML =
   '<h2 class="sec-title">✅ AI Grammar Checker</h2>' +
@@ -1897,7 +2164,8 @@ If the text is already correct: issues=[] and corrected=natural=text (natural ma
     const score = clamp(100 - nIssues * 12, 0, 100);
     updateSkill('Grammar', score);
     updateSkill('Writing', score);
-    patchState(s => { s.practice.grammar.push({ date:new Date().toISOString(), score, issues:nIssues }); });
+      patchState(s => { s.practice.grammar.push({ date:new Date().toISOString(), score, issues:nIssues }); });
+      cloudSyncRecord('practice_history', { id:'grammar_' + Date.now(), kind:'grammar', score, meta:{ issues:nIssues } });   // v2 granular
     awardXP(10 + (nIssues === 0 ? 5 : 0), 'Grammar Checker');
     $('#grOut').innerHTML =
     (nIssues === 0 ? '<div class="diff" style="border-left-color:var(--success)"><div class="after">✓ Tidak ada kesalahan grammar yang terdeteksi!</div></div>' : '<div class="diff" style="border-left-color:var(--danger)"><div class="before">' + esc(text.slice(0,300)) + '</div><div class="after">✓ ' + esc(data.corrected||'') + '</div></div>') +
@@ -1909,7 +2177,7 @@ If the text is already correct: issues=[] and corrected=natural=text (natural ma
 }
 const ESSAY_TYPES = ['TOEFL Independent','IELTS Task 2','Statement of Purpose (Beasiswa)','Custom'];
 function renderEssay(v){
-  if (!state.settings.apiKey) { viewNoKey(v, 'Essay Checker'); return; }
+  if (!aiConfigured()) { viewNoAI(v, 'Essay Checker'); return; }
   const hist = state.practice.essay;
   v.innerHTML =
   '<h2 class="sec-title">📝 AI Essay Checker</h2>' +
@@ -1946,6 +2214,7 @@ Constraints: ielts_band 4.0-9.0 (one decimal); toefl_writing 0-30; dimension sco
     const score = Math.round(dAvg/10*100);
     updateSkill('Writing', score);
     patchState(s => { s.practice.essay.push({ date:new Date().toISOString(), band, toefl:tw, score, type }); });
+    cloudSyncRecord('practice_history', { id:'essay_' + Date.now(), kind:'essay', score, meta:{ band, toefl:tw, type } });   // v2 granular
     awardXP(30 + Math.round(score/10), 'Essay Checker');
     $('#esOut').innerHTML =
     '<div class="card scorebox"><b>Band ' + band.toFixed(1) + '</b><span style="color:var(--muted)">estimasi IELTS · TOEFL Writing ≈ ' + tw + '/30</span></div>' +
@@ -2007,6 +2276,7 @@ Words must NOT repeat these existing words: ${[...existing].slice(0,80).join(', 
     patchState(s => { cards.forEach(c => s.vocab.push({
       id:uid(), word:c.word, ipa:c.ipa||'', meaning:c.meaning||'', example:c.example||'',
       synonym:c.synonym||'', antonym:c.antonym||'', level:c.level||lv, box:1, due:todayKey(), stats:{ c:0, w:0 } })); });
+    state.vocab.slice(-cards.length).forEach(v => cloudSyncRecord('vocab', { id:v.id, word:v.word, meaning:v.meaning, example:v.example, level:v.level, box:1, due:v.due, stats:{ c:0, w:0 } }));   // v2 granular
     awardXP(10, 'menambah ' + cards.length + ' kartu baru');
     toast(cards.length + ' kartu baru ditambahkan ✅', 'ok');
     render();
@@ -2015,6 +2285,7 @@ Words must NOT repeat these existing words: ${[...existing].slice(0,80).join(', 
     const w = $('#vbWord').value.trim(), m = $('#vbMean').value.trim();
     if (!w || !m) { toast('Isi kata & arti', 'warn'); return; }
     patchState(s => { s.vocab.push({ id:uid(), word:w, ipa:'', meaning:m, example:'', synonym:'', antonym:'', level:'-', box:1, due:todayKey(), stats:{ c:0, w:0 } }); });
+    cloudSyncRecord('vocab', { id:state.vocab[state.vocab.length-1].id, word:w, meaning:m, level:'-', box:1, due:todayKey(), stats:{ c:0, w:0 } });   // v2 granular
     toast('Kartu ditambahkan ✅', 'ok');
     render();
   });
@@ -2043,6 +2314,7 @@ Words must NOT repeat these existing words: ${[...existing].slice(0,80).join(', 
     const w = state.vocab.find(x => x.id === b.dataset.del);
     if (await askConfirm('Hapus kartu?', 'Kata <b>' + esc(w.word) + '</b> akan dihapus dari koleksi.', 'Hapus')) {
       patchState(s => { s.vocab = s.vocab.filter(x => x.id !== b.dataset.del); });
+      cloudDeleteRecord('vocab', b.dataset.del);   // v2 granular
       render();
     }
   }));
@@ -2126,7 +2398,7 @@ function renderReview(v){
    VIEW: AI TUTOR (chat nyata via provider)
    ================================================================ */
 VIEWS.tutor = v => {
-  if (!state.settings.apiKey) { viewNoKey(v, 'AI Tutor'); return; }
+  if (!aiConfigured()) { viewNoAI(v, 'AI Tutor'); return; }
   const msgs = state.tutor;
   v.innerHTML =
   '<div class="row between"><h2 class="sec-title">🎓 AI Tutor</h2>' +
@@ -2146,6 +2418,7 @@ VIEWS.tutor = v => {
   $('#tuClear').addEventListener('click', async () => {
     if (await askConfirm('Bersihkan riwayat chat?', 'Riwayat percakapan dengan tutor dihapus.', 'Bersihkan')) {
       patchState(s => { s.tutor = []; });
+      if (AUTH.user && AUTH._token) fetchTimeout(SB.url + '/rest/v1/ai_chat_history?user_id=eq.' + encodeURIComponent(AUTH.user.id), { method:'DELETE', headers: userRestHeaders() }).catch(() => {});   // v2 granular
       render();
     }
   });
@@ -2156,6 +2429,7 @@ VIEWS.tutor = v => {
     if (!text) return;
     input.value = '';
     patchState(s => { s.tutor.push({ role:'user', content:text, at:Date.now() }); });
+    cloudSyncRecord('ai_chat_history', { id:'chat_' + Date.now() + '_u', role:'user', content:text });   // v2 granular
     log.insertAdjacentHTML('beforeend', '<div class="bubble user">' + esc(text) + '</div>');
     log.scrollTop = log.scrollHeight;
     const typ = document.createElement('div');
@@ -2167,6 +2441,7 @@ VIEWS.tutor = v => {
       const history = state.tutor.slice(-16).map(m => ({ role:m.role, content:m.content }));
       const reply = await aiChat([{ role:'system', content: aiSystemPrompt() + ' You can use light markdown (bold, lists).' }, ...history], { temperature:0.8, maxTokens:1600 });
       patchState(s => { s.tutor.push({ role:'assistant', content:reply, at:Date.now() }); });
+      cloudSyncRecord('ai_chat_history', { id:'chat_' + Date.now() + '_a', role:'assistant', content:reply });   // v2 granular
       typ.remove();
       log.insertAdjacentHTML('beforeend', '<div class="bubble bot">' + mdLite(reply) + '</div>');
       log.scrollTop = log.scrollHeight;
@@ -2247,13 +2522,14 @@ VIEWS.profile = v => {
   '<div class="card"><h3 style="font-size:1rem">⚙️ Data</h3>' +
   '<div class="row"><button class="btn btn-ghost btn-sm" data-nav="settings">Pengaturan &amp; Sinkronisasi</button>' +
   '<button class="btn btn-danger btn-sm" id="pfReset">🗑 Reset semua progres</button></div>' +
-  '<p class="hint">Data tersimpan di browser ini (localStorage). Aktifkan sinkronisasi Supabase di Pengaturan untuk backup cloud.</p></div>';
+  '<p class="hint">Masuk dengan akun agar progres tersimpan otomatis ke cloud dan bisa dilanjutkan di perangkat lain.</p></div>';
   $('#pfSave').addEventListener('click', e => withLoading(e.currentTarget, () => {
     patchState(s => {
       s.profile.name = $('#pfName').value.trim() || s.profile.name;
       s.profile.targetToefl = clamp(+$('#pfTarget').value || 100, 40, 120);
       s.profile.examDate = $('#pfDate').value;
     });
+    cloudSyncRecord('users', { id: AUTH.user?.id, email: AUTH.user?.email || null, full_name: state.profile.name, target_toefl: state.profile.targetToefl, exam_date: state.profile.examDate || null, level: state.profile.level || null });   // v2 granular
     toast('Profil tersimpan ✅', 'ok');
   }, 'Menyimpan…'));
   $('#pfReset').addEventListener('click', async () => {
@@ -2270,79 +2546,63 @@ VIEWS.profile = v => {
    PENGATURAN (modal) — provider, TTS, STT, bahasa, Supabase, data
    ================================================================ */
 function openSettings(){
-  const s = state.settings, p = PROVIDERS[s.provider] || PROVIDERS.openai;
+  const s = state.settings;
+  const aiOn = aiConfigured();
   openModal('<h3>⚙️ Pengaturan</h3>' +
-  '<div class="field"><label class="label">Provider AI</label><select class="select" id="stProvider">' +
-  Object.entries(PROVIDERS).map(([k,pp]) => '<option value="'+k+'"'+(k===s.provider?' selected':'')+'>'+pp.label+'</option>').join('') + '</select></div>' +
-  '<div class="field"><label class="label">Model</label><input class="input" id="stModel" value="' + esc(s.model) + '" list="stModels"><datalist id="stModels">' + p.models.map(m => '<option value="'+m+'">').join('') + '</datalist>' +
-  '<div class="hint" id="stKeyUrl">Get key: <a href="' + p.keyUrl + '" target="_blank" rel="noopener">' + p.keyUrl + '</a> · model bisa diketik bebas (mis. versi terbaru)</div></div>' +
-  '<div class="field"><label class="label">API Key</label><input class="input" id="stKey" type="password" value="' + esc(s.apiKey) + '" autocomplete="off"></div>' +
-  '<div class="row"><button class="btn btn-ghost btn-sm" id="stTest">🔌 Test koneksi</button><span id="stTestOut" style="font-size:.82rem;color:var(--muted)"></span></div>' +
+  '<h3 style="font-size:.95rem">👤 Akun &amp; Cloud</h3>' +
+  (AUTH.user
+    ? '<div class="card card-tight" style="background:var(--surface-2)"><b style="font-size:.9rem">' + esc(AUTH.user.name) + '</b><br><span style="font-size:.8rem;color:var(--muted)">' + esc(AUTH.user.email) + '</span>' +
+      '<div class="row" style="margin-top:9px"><button class="btn btn-ghost btn-sm" id="stSync">☁️ Sinkron sekarang</button><button class="btn btn-danger btn-sm" id="stLogout">🚪 Keluar</button></div></div>'
+    : '<div class="card card-tight"><span style="font-size:.88rem">👤 Mode Tamu — progres hanya tersimpan di browser ini.</span>' +
+      (cloudConfigured() ? '<div class="row" style="margin-top:9px"><button class="btn btn-primary btn-sm" id="stLogin">🔐 Masuk / Daftar</button></div>' : '<p class="hint" style="margin:6px 0 0">Multi-akun belum aktif (pemilik situs: isi SITE_CONFIG.supabase).</p>') + '</div>') +
   '<hr style="border:0;border-top:1px solid var(--border);margin:14px 0">' +
-  '<h3 style="font-size:.95rem">🔊 Text-to-Speech</h3>' +
-  '<div class="field"><label class="label">Mesin TTS</label><div class="seg" id="stTtsE">' +
-  '<button data-e="browser" class="' + (s.ttsEngine==='browser'?'on':'') + '">Browser (gratis)</button><button data-e="openai" class="' + (s.ttsEngine==='openai'?'on':'') + '">OpenAI TTS (natural)</button></div></div>' +
-  '<div class="field" id="stTtsVoiceWrap" style="' + (s.ttsEngine==='browser'?'':'display:none') + '"><label class="label">Suara browser (English)</label><select class="select" id="stTtsVoice">' +
-  '<option value="">Auto</option>' + ttsVoices.map(vv => '<option value="' + esc(vv.voiceURI) + '"' + (s.ttsVoice===vv.voiceURI?' selected':'') + '>' + esc(vv.name) + ' (' + esc(vv.lang) + ')</option>').join('') + '</select></div>' +
-  '<div class="field" id="stTtsOaiWrap" style="' + (s.ttsEngine==='openai'?'':'display:none') + '"><label class="label">Suara OpenAI</label><div class="seg" id="stTtsOai">' +
-  ['alloy','echo','fable','onyx','nova','shimmer'].map(x => '<button data-v="' + x + '" class="' + (s.ttsOpenAIVoice===x?'on':'') + '">' + x + '</button>').join('') + '</div></div>' +
-  '<div class="field"><label class="label">Kecepatan: <b id="stRateV">' + s.ttsRate + '×</b></label><input type="range" id="stRate" min="0.5" max="1.5" step="0.05" value="' + s.ttsRate + '" style="width:100%"></div>' +
-  '<h3 style="font-size:.95rem">🎙️ Speech-to-Text</h3>' +
-  '<div class="field"><div class="seg" id="stStt">' +
-  '<button data-e="auto" class="' + (s.sttEngine==='auto'?'on':'') + '">Auto</button><button data-e="web" class="' + (s.sttEngine==='web'?'on':'') + '">Web Speech</button><button data-e="whisper" class="' + (s.sttEngine==='whisper'?'on':'') + '">Whisper (OpenAI)</button></div>' +
-  '<div class="hint">Auto: Web Speech bila tersedia (Chrome/Edge), fallback Whisper. Butuh https + izin mikrofon.</div></div>' +
+  '<h3 style="font-size:.95rem">🤖 AI &amp; Suara</h3>' +
+  '<div class="card card-tight" style="background:var(--surface-2)"><div class="row" style="gap:7px">' +
+  '<span class="pill ' + (aiOn ? 'green' : 'red') + '">' + (aiOn ? 'AI aktif' : 'AI belum dikonfigurasi') + '</span>' +
+  '<span class="pill gray">' + esc((PROVIDERS[SITE_CONFIG.ai.provider] || {}).label || SITE_CONFIG.ai.provider) + ' · ' + esc(geminiActiveModel() || SITE_CONFIG.ai.model) + '</span></div>' +
+  '<p class="hint" style="margin:6px 0 0">Dikelola pemilik situs via SITE_CONFIG di index.html — pengguna tidak perlu (dan tidak bisa) mengganti key.</p>' +
+  '<div class="row" style="margin-top:8px"><button class="btn btn-ghost btn-sm" id="stTestAI">🔌 Test koneksi AI</button><span id="stTestOut" style="font-size:.8rem;color:var(--muted)"></span></div></div>' +
+  '<div class="field"><label class="label">Kecepatan suara: <b id="stRateV">' + s.ttsRate + '×</b></label><input type="range" id="stRate" min="0.5" max="1.5" step="0.05" value="' + s.ttsRate + '" style="width:100%"></div>' +
+  '<div class="field"><label class="label">Suara browser (English)</label><select class="select" id="stTtsVoice">' +
+  '<option value="">Auto</option>' + ttsVoices.map(vv => '<option value="' + esc(vv.voiceURI) + '"' + (s.ttsVoice===vv.voiceURI?' selected':'') + '>' + esc(vv.name) + ' (' + esc(vv.lang) + ')</option>').join('') + '</select>' +
+  '<div class="hint">TTS mesin: ' + (SITE_CONFIG.tts.engine === 'openai' ? 'OpenAI (neural)' : 'Browser (gratis)') + ' — diatur pemilik situs.</div></div>' +
+  '<div class="field"><label class="label">Speech-to-Text</label><div class="seg" id="stStt">' +
+  '<button data-e="auto" class="' + (s.sttEngine==='auto'?'on':'') + '">Auto</button><button data-e="web" class="' + (s.sttEngine==='web'?'on':'') + '">Web Speech</button><button data-e="whisper" class="' + (s.sttEngine==='whisper'?'on':'') + '">Whisper</button></div>' +
+  '<div class="hint">Auto: Web Speech bila tersedia (Chrome/Edge), fallback Whisper (butuh provider OpenAI di SITE_CONFIG). Butuh https + izin mikrofon.</div></div>' +
   '<h3 style="font-size:.95rem">🌐 Bahasa &amp; Tema</h3>' +
   '<div class="field"><label class="label">Bahasa respons AI</label><div class="seg" id="stLang">' +
   '<button data-m="id" class="' + (s.langMode==='id'?'on':'') + '">Indonesia</button><button data-m="en" class="' + (s.langMode==='en'?'on':'') + '">English</button><button data-m="bi" class="' + (s.langMode==='bi'?'on':'') + '">Bilingual</button></div></div>' +
   '<div class="field"><label class="label">Tema</label><div class="seg" id="stTheme">' +
   '<button data-t="light" class="' + (s.theme==='light'?'on':'') + '">☀️ Terang</button><button data-t="dark" class="' + (s.theme==='dark'?'on':'') + '">🌙 Gelap</button></div></div>' +
   '<hr style="border:0;border-top:1px solid var(--border);margin:14px 0">' +
-  '<h3 style="font-size:.95rem">☁️ Sinkronisasi Supabase (opsional)</h3>' +
-  '<p class="hint">Backup & sinkron progres antar perangkat. Buat tabel berikut di Supabase (SQL Editor):</p>' +
-  '<code class="sql">create table if not exists ' + esc(s.supabase.table) + ' (\n  user_key text primary key,\n  payload jsonb not null default \'{}\'::jsonb,\n  updated_at timestamptz not null default now()\n);\nalter table ' + esc(s.supabase.table) + ' enable row level security;\ncreate policy "anon access" on ' + esc(s.supabase.table) + ' for all to anon\n  using (true) with check (true);</code>' +
-  '<p class="hint">⚠️ Policy anon: siapa pun yang punya anon key + user_key-mu bisa baca/tulis data ini — cocok untuk sinkronisasi pribadi, gunakan user_key yang unik & rahasia.</p>' +
-  '<div class="field"><label class="label">Project URL</label><input class="input" id="stSbUrl" placeholder="https://xxxx.supabase.co" value="' + esc(s.supabase.url) + '"></div>' +
-  '<div class="grid2"><div class="field"><label class="label">Anon key</label><input class="input" id="stSbKey" type="password" value="' + esc(s.supabase.anonKey) + '"></div>' +
-  '<div class="field"><label class="label">Sync user_key</label><input class="input" id="stSbUser" placeholder="cth. andi-scholar-2026" value="' + esc(s.supabase.userKey) + '"></div></div>' +
-  '<div class="row"><button class="btn btn-ghost btn-sm" id="stSbPush">☁️⬆ Push data</button>' +
-  '<button class="btn btn-ghost btn-sm" id="stSbPull">☁️⬇ Pull data</button><span id="stSbOut" style="font-size:.82rem;color:var(--muted)"></span></div>' +
-  '<hr style="border:0;border-top:1px solid var(--border);margin:14px 0">' +
-  '<h3 style="font-size:.95rem">💾 Data lokal</h3>' +
+  '<h3 style="font-size:.95rem">💾 Data</h3>' +
   '<div class="row"><button class="btn btn-ghost btn-sm" id="stExport">⬇ Export JSON</button>' +
   '<button class="btn btn-ghost btn-sm" id="stImportBtn">⬆ Import JSON</button>' +
   '<input type="file" id="stImport" accept="application/json" class="hidden"></div>' +
-  '<div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn btn-primary" id="stSave">💾 Simpan Pengaturan</button></div>');
+  '<div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn btn-primary" id="stSave">💾 Simpan</button></div>');
   // bindings
-  $('#stProvider').addEventListener('change', e => {
-    const pp = PROVIDERS[e.target.value];
-    $('#stModel').value = pp.models[0];
-    $('#stModels').innerHTML = pp.models.map(m => '<option value="' + m + '">').join('');
-    $('#stKeyUrl').innerHTML = 'Get key: <a href="' + pp.keyUrl + '" target="_blank" rel="noopener">' + pp.keyUrl + '</a>';
-  });
-  segToggle('stTtsE'); segToggle('stStt'); segToggle('stLang'); segToggle('stTheme'); segToggle('stTtsOai');
-  $('#stTtsE').addEventListener('click', () => {
-    const e = $('#stTtsE .on').dataset.e;
-    $('#stTtsVoiceWrap').style.display = e === 'browser' ? '' : 'none';
-    $('#stTtsOaiWrap').style.display = e === 'openai' ? '' : 'none';
-  });
-  $('#stRate').addEventListener('input', e => $('#stRateV').textContent = (+e.target.value).toFixed(2) + '×');
-  $('#stTest').addEventListener('click', e => withLoading(e.currentTarget, async () => {
-    applySettings();
+  segToggle('stStt'); segToggle('stLang'); segToggle('stTheme');
+  if ($('#stTestAI')) $('#stTestAI').addEventListener('click', e => withLoading(e.currentTarget, async () => {
+    $('#stTestOut').textContent = 'Mengetes…';
     const r = await aiTestConnection();
-    $('#stTestOut').innerHTML = '✅ ' + esc(r.reply) + ' (' + r.ms + ' ms)';
-  }, 'Mengetes…').catch(er => { $('#stTestOut').innerHTML = '❌ ' + esc(er.message); }));
-  $('#stSbPush').addEventListener('click', e => withLoading(e.currentTarget, async () => {
+    $('#stTestOut').innerHTML = '✅ Tersambung <b>' + esc(r.reply) + '</b> (' + r.ms + ' ms · ' + esc(SITE_CONFIG.ai.provider) + '/' + esc(geminiActiveModel() || SITE_CONFIG.ai.model) + ')';
+  }, 'Mengetes…').catch(er => { $('#stTestOut').innerHTML = '<span style="color:var(--danger)">❌ ' + esc(er.message) + '</span>'; }));
+  $('#stRate').addEventListener('input', e => $('#stRateV').textContent = (+e.target.value).toFixed(2) + '×');
+  if ($('#stSync')) $('#stSync').addEventListener('click', e => withLoading(e.currentTarget, async () => {
     applySettings();
-    await sbPush();
-    $('#stSbOut').textContent = '✅ ter-push ' + new Date().toLocaleTimeString('id-ID');
-  }, 'Mengunggah…').catch(er => { $('#stSbOut').innerHTML = '❌ ' + esc(er.message); }));
-  $('#stSbPull').addEventListener('click', e => withLoading(e.currentTarget, async () => {
+    await cloudSave();
+    $('#stSync').after(Object.assign(document.createElement('span'), { textContent: ' ✅ tersinkron ' + new Date().toLocaleTimeString('id-ID') }));
+  }, 'Menyinkron…').catch(er => toastErr(er)));
+  if ($('#stLogout')) $('#stLogout').addEventListener('click', async () => {
     applySettings();
-    const remote = await sbPull();
-    Object.assign(state, remote);
-    saveState(); renderTopbar(); closeModal(); render();
-    toast('Data ter-pull dari cloud ✅', 'ok');
-  }, 'Mengunduh…').catch(er => { $('#stSbOut').innerHTML = '❌ ' + esc(er.message); }));
+    try { await cloudSave(); } catch {}          // simpan terakhir sebelum keluar
+    clearTimeout(_cloudTimer); _cloudSaving = false;
+    await AUTH.signOut();
+    state = loadFor(stateKey());
+    closeModal(); renderTopbar(); nav(cloudConfigured() ? 'auth' : 'home');
+    toast('Sampai jumpa! Progres akunmu aman di cloud.', 'ok');
+  });
+  if ($('#stLogin')) $('#stLogin').addEventListener('click', () => { applySettings(); closeModal(); nav('auth'); });
   $('#stExport').addEventListener('click', () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type:'application/json' });
     const a = document.createElement('a');
@@ -2368,63 +2628,253 @@ function openSettings(){
   });
   $('#stSave').addEventListener('click', () => { applySettings(); closeModal(); render(); toast('Pengaturan tersimpan ✅', 'ok'); });
   function applySettings(){
-    patchState(s => {
-      s.settings.provider = $('#stProvider').value;
-      s.settings.model = $('#stModel').value.trim() || PROVIDERS[s.settings.provider].models[0];
-      s.settings.apiKey = $('#stKey').value.trim();
-      s.settings.ttsEngine = $('#stTtsE .on').dataset.e;
-      s.settings.ttsVoice = $('#stTtsVoice')?.value || '';
-      s.settings.ttsOpenAIVoice = $('#stTtsOai .on').dataset.v;
-      s.settings.ttsRate = +$('#stRate').value;
-      s.settings.sttEngine = $('#stStt .on').dataset.e;
-      s.settings.langMode = $('#stLang .on').dataset.m;
-      s.settings.theme = $('#stTheme .on').dataset.t;
-      s.settings.supabase.url = $('#stSbUrl').value.trim().replace(/\/$/, '');
-      s.settings.supabase.anonKey = $('#stSbKey').value.trim();
-      s.settings.supabase.userKey = $('#stSbUser').value.trim();
+    patchState(x => {
+      x.settings.ttsVoice = $('#stTtsVoice')?.value || '';
+      x.settings.ttsRate = +$('#stRate').value;
+      x.settings.sttEngine = $('#stStt .on').dataset.e;
+      x.settings.langMode = $('#stLang .on').dataset.m;
+      x.settings.theme = $('#stTheme .on').dataset.t;
     });
+    cloudSyncRecord('settings', { prefs: state.settings });   // v2 granular
   }
 }
 VIEWS.settings = v => { v.innerHTML = ''; openSettings(); };
 VIEWS.onboarding = viewOnboarding;
 
-/* ================= SUPABASE SYNC (REST) ================= */
-async function sbHeaders(){
-  const sb = state.settings.supabase;
-  if (!sb.url || !sb.anonKey) throw new Error('Isi Supabase URL & anon key dulu di Pengaturan.');
-  if (!sb.userKey) throw new Error('Isi user_key dulu (pengenal unik untuk data-mu).');
-  return { 'apikey': sb.anonKey, 'Authorization': 'Bearer ' + sb.anonKey, 'Content-Type': 'application/json' };
+/* ================= CLOUD SYNC PER-AKUN (Supabase, RLS) ================= */
+const SB = SITE_CONFIG.supabase;
+function userRestHeaders(){
+  const token = AUTH._token;
+  if (!token) throw new Error('Sesi berakhir — silakan Masuk ulang.');
+  return { 'apikey': SB.anonKey, 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' };
 }
-async function sbPush(){
-  const sb = state.settings.supabase, h = await sbHeaders();
+async function cloudSave(){
+  if (!AUTH.user || !AUTH._token) throw new Error('Sesi tidak aktif — Masuk ulang untuk sinkronisasi.');
   const payload = structuredClone(state);
-  delete payload.settings; // pengaturan (termasuk API key) tidak ikut ke cloud
-  const res = await fetchTimeout(sb.url + '/rest/v1/' + sb.table, {
-    method:'POST', headers: { ...h, 'Prefer':'resolution=merge-duplicates' },
-    body: JSON.stringify([{ user_key: sb.userKey, payload, updated_at: new Date().toISOString() }])
+  const res = await fetchTimeout(SB.url + '/rest/v1/' + SB.table, {
+    method: 'POST',
+    headers: { ...userRestHeaders(), 'Prefer': 'resolution=merge-duplicates' },
+    body: JSON.stringify([{ user_id: AUTH.user.id, payload, updated_at: new Date().toISOString() }])
   });
-  if (!res.ok) throw new Error('Supabase push error ' + res.status + ': ' + (await res.text().catch(() => '')).slice(0,200));
+  if (res.status === 401) { AUTH.sessionExpired(); throw new Error('Sesi berakhir — silakan Masuk ulang.'); }   // v2: auto-logout token habis
+  if (!res.ok) throw new Error('Cloud save gagal ' + res.status + ': ' + (await res.text().catch(() => '')).slice(0,180));
   return true;
 }
-async function sbPull(){
-  const sb = state.settings.supabase, h = await sbHeaders();
-  const res = await fetchTimeout(sb.url + '/rest/v1/' + sb.table + '?user_key=eq.' + encodeURIComponent(sb.userKey) + '&select=payload&limit=1', { headers:h });
-  if (!res.ok) throw new Error('Supabase pull error ' + res.status + ': ' + (await res.text().catch(() => '')).slice(0,200));
+async function cloudLoad(){
+  const res = await fetchTimeout(SB.url + '/rest/v1/' + SB.table + '?user_id=eq.' + encodeURIComponent(AUTH.user.id) + '&select=payload,updated_at&limit=1', { headers: userRestHeaders() });
+  if (!res.ok) throw new Error('Cloud load gagal ' + res.status + ': ' + (await res.text().catch(() => '')).slice(0,180));
   const rows = await res.json();
-  if (!rows.length) throw new Error('Belum ada data di cloud untuk user_key "' + sb.userKey + '". Push dulu.');
-  const payload = rows[0].payload || {};
-  const keep = { settings: structuredClone(state.settings), version: state.version };
-  return Object.assign(payload, keep);
+  return rows.length ? rows[0] : null;
+}
+let _cloudTimer = null, _cloudSaving = false, _lastCloudPush = 0;
+function cloudAutoSave(){ // debounced autosave untuk pengguna yang sedang login
+  if (!AUTH.user || !AUTH._token || !cloudConfigured()) return;
+  clearTimeout(_cloudTimer);
+  _cloudTimer = setTimeout(async () => {
+    if (_cloudSaving || Date.now() - _lastCloudPush < 4000) return; // anti-banjir: max 1 tiap 4 dtk
+    _cloudSaving = true;
+    try { await cloudSave(); _lastCloudPush = Date.now(); }
+    catch (e) { console.warn('autosave:', e.message); }
+    finally { _cloudSaving = false; }
+  }, 2500);
+}
+
+/* ================= CLOUDSYNC v2 (DATABASE granular + offline queue) =================
+   Menyinkronkan tabel granular (users/progress/toefl_scores/vocab/practice_history/
+   ai_chat_history/settings) + snapshot scholar_state. Antrian offline di localStorage
+   diputar ulang otomatis saat internet kembali. */
+const SYNC_Q_KEY = 'sea_sync_queue_v2';
+let _syncBusy = false;
+function syncQueueRaw(){ try { return JSON.parse(localStorage.getItem(SYNC_Q_KEY) || '[]'); } catch { return []; } }
+function syncQueuePush(item){                       // item: {table, op, row}
+  try {
+    const q = syncQueueRaw(); q.push({ ...item, _q: Date.now() + Math.random().toString(36).slice(2,6) });
+    localStorage.setItem(SYNC_Q_KEY, JSON.stringify(q.slice(-500)));   // batasi 500 entri
+  } catch {}
+}
+async function syncQueueFlush(){
+  if (_syncBusy || !AUTH.user || !AUTH._token) return;
+  if (navigator.onLine === false) return;
+  _syncBusy = true;
+  try {
+    let q = syncQueueRaw();
+    while (q.length) {
+      const { table, op, row, _q } = q[0];
+      try {
+        if (op === 'delete') {
+          await fetchTimeout(SB.url + '/rest/v1/' + table + '?id=eq.' + encodeURIComponent(row.id) + '&user_id=eq.' + encodeURIComponent(AUTH.user.id), { method:'DELETE', headers: userRestHeaders() });
+        } else {
+          const res = await fetchTimeout(SB.url + '/rest/v1/' + table, {
+            method: 'POST',
+            headers: { ...userRestHeaders(), 'Prefer': 'resolution=merge-duplicates' },
+            body: JSON.stringify([{ ...row, user_id: AUTH.user.id }]),
+          });
+          if (res.status === 401) { AUTH.sessionExpired(); return; }
+          if (!res.ok) throw new Error('sync ' + table + ' ' + res.status);
+        }
+      } catch (e) {
+        if (e.name === 'AbortError' || e instanceof TypeError) return;   // offline lagi → coba nanti
+        console.warn('syncQueueFlush drop:', e.message);
+      }
+      q.shift();
+      try { localStorage.setItem(SYNC_Q_KEY, JSON.stringify(q)); } catch {}
+    }
+  } finally { _syncBusy = false; }
+}
+function cloudSyncRecord(table, row, op = 'upsert'){
+  // granular sync: langsung kirim bila online+login, jika gagal/anonim → masuk antrian offline
+  if (!AUTH.user) return;                            // tamu: data hanya lokal (tetap berjalan)
+  if (!AUTH._token || navigator.onLine === false) { syncQueuePush({ table, op, row }); return; }
+  fetchTimeout(SB.url + '/rest/v1/' + table, {
+    method: 'POST',
+    headers: { ...userRestHeaders(), 'Prefer': 'resolution=merge-duplicates' },
+    body: JSON.stringify([{ ...row, user_id: AUTH.user.id }]),
+  }).then(async res => {
+    if (res.status === 401) { AUTH.sessionExpired(); return; }
+    if (!res.ok) throw new Error('sync ' + table + ' ' + res.status);
+  }).catch(e => { if (e.name === 'AbortError' || e instanceof TypeError) syncQueuePush({ table, op, row }); else console.warn('cloudSyncRecord:', e.message); });
+}
+function cloudDeleteRecord(table, id){
+  if (!AUTH.user) return;
+  if (!AUTH._token || navigator.onLine === false) { syncQueuePush({ table, op:'delete', row:{ id } }); return; }
+  fetchTimeout(SB.url + '/rest/v1/' + table + '?id=eq.' + encodeURIComponent(id) + '&user_id=eq.' + encodeURIComponent(AUTH.user.id), { method:'DELETE', headers: userRestHeaders() })
+    .catch(e => { if (e.name === 'AbortError' || e instanceof TypeError) syncQueuePush({ table, op:'delete', row:{ id } }); });
+}
+/* Hook online/offline: sinkron ulang otomatis + pesan ramah */
+window.addEventListener('online', () => { syncQueueFlush(); toast('🌐 Koneksi kembali — sinkronisasi data…', 'ok'); });
+window.addEventListener('offline', () => toast('📴 Offline — data disimpan lokal, akan disinkronkan otomatis.', 'warn', 6000));
+
+/* ================= VIEW: AUTH (Masuk / Daftar / Tamu) ================= */
+VIEWS.auth = v => {
+  if (!cloudConfigured()) { viewNoCloud(v); return; }
+  let mode = 'login';
+  const draw = () => {
+    v.innerHTML =
+    '<div style="max-width:440px;margin:4vh auto 0">' +
+    '<div class="card" style="text-align:center;padding:26px 22px">' +
+      '<div style="font-size:2.4rem">🎓</div>' +
+      '<h1 style="font-size:1.4rem">Scholar English AI</h1>' +
+      '<p style="color:var(--muted);font-size:.88rem">Masuk untuk melanjutkan progres-mu di perangkat mana pun, atau lanjut sebagai tamu (progres hanya di browser ini).</p>' +
+    '</div>' +
+    '<div class="card">' +
+    '<div class="seg" style="margin-bottom:14px"><button id="auLogin" class="' + (mode==='login'?'on':'') + '">Masuk</button><button id="auReg" class="' + (mode==='login'?'':'on') + '">Daftar</button></div>' +
+    '<div class="field"><label class="label">Email</label><input class="input" id="auEmail" type="email" placeholder="nama@email.com" autocomplete="email"></div>' +
+    (mode === 'login' ? '' : '<div class="field"><label class="label">Nama</label><input class="input" id="auName" placeholder="Nama lengkap" maxlength="40"></div>') +
+    '<div class="field"><label class="label">Password</label><input class="input" id="auPass" type="password" placeholder="min. 6 karakter" autocomplete="current-password"></div>' +
+    (mode === 'login' ? '' : '<div class="field"><label class="label">Ulangi password</label><input class="input" id="auPass2" type="password"></div>') +
+    '<button class="btn btn-primary btn-block" id="auGo">' + (mode==='login'?'🚀 Masuk':'✨ Buat Akun') + '</button>' +
+    '<div id="auErr" style="color:var(--danger);font-size:.83rem;margin-top:8px"></div>' +
+    (mode === 'login' ? '<p style="text-align:center;margin-top:6px"><button class="btn btn-ghost btn-sm" id="auForgot" style="border:0;padding:2px 6px;color:var(--primary)">Lupa password?</button></p>' : '') +
+    '<hr style="border:0;border-top:1px solid var(--border);margin:14px 0">' +
+    '<button class="btn btn-ghost btn-block" id="auGuest">👤 Lanjut sebagai Tamu</button>' +
+    '</div>' +
+    '<p class="hint" style="text-align:center;margin-bottom:40px">Email hanya dipakai untuk autentikasi — data belajarmu (progres, XP, kosakata) terpisah per akun dan hanya bisa dibaca oleh akunmu.</p></div>';
+    $('#auLogin').addEventListener('click', () => { mode='login'; draw(); });
+    $('#auReg').addEventListener('click', () => { mode='reg'; draw(); });
+    const forgotBtn = $('#auForgot');
+    if (forgotBtn) forgotBtn.addEventListener('click', () => {
+      const email = ($('#auEmail').value || '').trim().toLowerCase();
+      if (!email) { $('#auErr').textContent = 'Isi email dulu, lalu klik Lupa password?.'; return; }
+      withLoading(forgotBtn, async () => {
+        await AUTH.resetPassword(email);
+        toast('📬 Link reset password dikirim ke <b>' + esc(email) + '</b>. Cek inbox (dan folder spam).', 'ok', 8000);
+      }, 'Mengirim…').catch(toastErr);
+    });
+    $('#auGuest').addEventListener('click', () => { AUTH.user = null; state = loadFor(stateKey()); renderTopbar(); nav('home'); });
+    $('#auGo').addEventListener('click', e => withLoading(e.currentTarget, async () => {
+      const email = $('#auEmail').value.trim().toLowerCase();
+      const pass = $('#auPass').value;
+      if (!email || !pass) { $('#auErr').textContent = 'Isi email & password.'; throw new Error('skip'); }
+      try {
+        if (mode === 'login') {
+          await AUTH.signIn(email, pass);
+          await afterAuth();
+          toast('Selamat datang kembali, ' + esc(AUTH.user.name) + '! 👋', 'ok');
+        } else {
+          const name = $('#auName').value.trim();
+          const pass2 = $('#auPass2').value;
+          if (!name) { $('#auErr').textContent = 'Isi nama dulu.'; throw new Error('skip'); }
+          if (pass.length < 6) { $('#auErr').textContent = 'Password min. 6 karakter.'; throw new Error('skip'); }
+          if (pass !== pass2) { $('#auErr').textContent = 'Password tidak sama.'; throw new Error('skip'); }
+          await AUTH.signUp(email, pass, name);
+          if (!AUTH._token) {
+            toast('📬 Akun dibuat! Cek email untuk verifikasi, lalu Masuk.', 'ok', 7000);
+            mode = 'login'; draw(); return;
+          }
+          await afterAuth();
+          toast('Akun dibuat — selamat belajar, ' + esc(AUTH.user.name) + '! 🎉', 'ok');
+        }
+      } catch (er) { $('#auErr').textContent = er.message; throw er; }
+    }, 'Memproses…').catch(er => { if (er.message !== 'skip') console.warn(er); }));
+  };
+  draw();
+};
+function viewNoCloud(v){
+  v.innerHTML =
+  '<h2 class="sec-title">🔐 Multi-akun belum aktif</h2>' +
+  '<p class="sec-sub">Fitur akun (Masuk/Daftar) membutuhkan konfigurasi Supabase oleh pemilik situs.</p>' +
+  '<div class="card"><p style="font-size:.88rem;color:var(--muted)">Pemilik situs: buka <span class="mono">index.html</span>, isi <b>SITE_CONFIG.supabase</b> (URL + anon key dari supabase.com, gratis), lalu jalankan <span class="mono">supabase-schema.sql</span> di SQL Editor. Lihat README untuk langkah 5 menit.</p>' +
+  '<button class="btn btn-ghost btn-sm" data-nav="home">← Kembali</button></div>';
+}
+async function afterAuth(){
+  state = loadFor(stateKey());
+  const remote = await cloudLoad().catch(() => null);
+  if (remote && remote.payload) {
+    const base = structuredClone(DEFAULT_STATE);
+    deepMerge(base, remote.payload || {});
+    state = base;
+    saveState();
+  }
+  syncQueueFlush();          // v2: mainkan antrian offline yang tertunda
+  route = 'home';
+  renderTopbar(); render();
+}
+function accountMenu(){
+  openModal('<h3>👤 Akun</h3>' +
+  '<p style="font-size:.9rem"><b>' + esc(AUTH.user.name) + '</b><br><span style="color:var(--muted);font-size:.82rem">' + esc(AUTH.user.email) + '</span></p>' +
+  '<div class="card card-tight" style="background:var(--surface-2)"><div class="row"><span class="pill ' + (aiConfigured()?'green':'amber') + '">' + (aiConfigured()?'🤖 AI aktif':'🤖 AI belum dikonfigurasi') + '</span>' +
+  '<span class="pill teal">☁️ ' + (cloudConfigured()?'Cloud aktif':'Cloud belum dikonfigurasi') + '</span></div></div>' +
+  '<div class="row" style="margin-top:12px"><button class="btn btn-ghost btn-sm" id="acSync">☁️ Sinkron sekarang</button>' +
+  '<button class="btn btn-danger btn-sm" id="acOut">🚪 Keluar</button></div>',
+  { onClose: null });
+  $('#acSync').addEventListener('click', e => withLoading(e.currentTarget, async () => {
+    await cloudSave();
+    toast('Progres tersimpan ke cloud ✅', 'ok');
+  }, 'Menyinkron…').catch(toastErr));
+  $('#acOut').addEventListener('click', async () => {
+    try { await cloudSave(); } catch {}          // simpan terakhir sebelum keluar
+    clearTimeout(_cloudTimer); _cloudSaving = false;
+    await AUTH.signOut();
+    state = loadFor(stateKey());
+    closeModal(); renderTopbar(); nav('auth');
+    toast('Sampai jumpa! Progres akunmu aman di cloud.', 'ok');
+  });
 }
 
 /* ================= BOOT ================= */
-renderTopbar();
-render();
-checkBadges();
-if (!state.settings.apiKey && !needsOnboarding()) {
-  toast('👋 Selamat datang kembali! Ingat: fitur AI butuh API key — cek <b>Pengaturan ⚙️</b> bila belum diatur.', 'info', 7000);
-}
-window.addEventListener('beforeunload', stopTTS);
+(async function boot(){
+  await AUTH.restoreSession();
+  if (!AUTH.user) { try { await AUTH.init(); } catch {} }
+  state = loadFor(stateKey());
+  const legacy = localStorage.getItem(LEGACY_KEY);
+  if (legacy && !state.profile.createdAt) {
+    try {
+      const old = JSON.parse(legacy);
+      if (old && old.profile && old.profile.createdAt && !(state._migrated)) {
+        const base = structuredClone(DEFAULT_STATE);
+        deepMerge(base, old);
+        if (base.settings) { base.settings = { ...DEFAULT_STATE.settings, ttsVoice: old.settings?.ttsVoice || '', ttsRate: old.settings?.ttsRate ?? 1, sttEngine: old.settings?.sttEngine || 'auto', langMode: old.settings?.langMode || 'id', theme: old.settings?.theme || 'light' }; }
+        state = base;
+        saveState();
+      }
+    } catch {}
+  }
+  renderTopbar(); render();
+  checkBadges();
+  syncQueueFlush();          // v2: sinkronkan antrian offline saat app dibuka (auto-login)
+  if (!aiConfigured()) toast('🟡 <b>Catatan pemilik situs:</b> AI belum aktif. Isi <b>SITE_CONFIG.ai</b> di bagian atas <span class="mono">index.html</span> agar semua fitur AI menyala untuk pengunjung.', 'info', 9000);
+  window.addEventListener('beforeunload', stopTTS);
+})();
 </script>
 </body>
 </html>
